@@ -69,8 +69,8 @@ public class CatalystKubeBuilderGameTest {
                 .displayPriority(9)
                 .representativeItem("stone")
                 .representativeItem("minecraft:diamond")
-                .hideIfPresent("create_rns:alpha")
-                .hideIfPresent("create_rns:beta")
+                .hideIfPresent("create_rns:overclock")
+                .hideIfPresent("create_rns:resonance")
                 .playWhenActive("create_rns:mining")
                 .attachment("stone")
                 .fluid("lava", 250);
@@ -86,8 +86,8 @@ public class CatalystKubeBuilderGameTest {
                 "minecraft:stone",
                 "minecraft:diamond");
         assertArrayStrings(helper, json.get("hide_if_present"), "hide-if-present entries",
-                "create_rns:alpha",
-                "create_rns:beta");
+                "create_rns:overclock",
+                "create_rns:resonance");
         helper.assertValueEqual(json.getAsJsonObject("play_when_active").get("sound_id").getAsString(),
                 "create_rns:mining", "play-when-active sound id");
 

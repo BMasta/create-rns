@@ -165,7 +165,7 @@ public class MiningRecipeKubeRecipeGameTest {
                 .yield(yield -> yield.item("create_rns:definitely_missing_item")));
 
         assertRecipeFails(context.helper(), json,
-                "None of the items resolved: [create_rns:definitely_missing_item]");
+                "None of the item resources or tags resolved: [create_rns:definitely_missing_item]");
     }
 
     @RNSKubeJSBuilderTest

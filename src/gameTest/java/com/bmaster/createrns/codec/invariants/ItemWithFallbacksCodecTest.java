@@ -4,7 +4,9 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.LogCapture;
 import com.bmaster.createrns.util.codec.ItemWithFallbacks;
+import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import com.google.gson.JsonElement;
+import com.mojang.math.MethodsReturnNonnullByDefault;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +21,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
+
 @GameTestHolder(CreateRNS.ID)
 @PrefixGameTestTemplate(false)
 public class ItemWithFallbacksCodecTest {
@@ -32,11 +37,11 @@ public class ItemWithFallbacksCodecTest {
                 "item fallback scalar");
         var diamond = ForgeRegistries.ITEMS.getValue(ResourceLocation.parse("minecraft:diamond"));
 
-        CodecHelper.assertSame(helper, Items.AIR, parsed.item,
+        CodecHelper.assertSame(helper, Items.AIR, parsed.value(),
                 "Direct-item fallback should stay unresolved until live registry resolution");
         helper.assertTrue(parsed.resolve(helper.getLevel().registryAccess(), false),
                 "Direct-item fallback should resolve against live registry data");
-        CodecHelper.assertSame(helper, diamond, parsed.item, "resolved fallback item");
+        CodecHelper.assertSame(helper, diamond, parsed.value(), "resolved fallback item");
         assertRoundTrips(helper, codec, parsed, "\"minecraft:diamond\"", "scalar item fallback");
         helper.succeed();
     }
@@ -47,13 +52,13 @@ public class ItemWithFallbacksCodecTest {
         var parsed = CodecHelper.assertParses(helper, codec, CodecHelper.json(), "[\"#minecraft:planks\"]",
                 "item fallback singleton list");
 
-        CodecHelper.assertSame(helper, Items.AIR, parsed.item,
+        CodecHelper.assertSame(helper, Items.AIR, parsed.value(),
                 "Tag-backed fallback should stay unresolved until live registry initialization");
         helper.assertTrue(parsed.resolve(helper.getLevel().registryAccess(), false),
                 "Singleton-list tag fallback should initialize against live registry data");
-        helper.assertTrue(isInTag(helper.getLevel().registryAccess(), parsed.item, PLANKS_TAG),
+        helper.assertTrue(isInTag(helper.getLevel().registryAccess(), parsed.value(), PLANKS_TAG),
                 "Singleton-list tag fallback should resolve to an item from the live planks tag");
-        helper.assertTrue(parsed.item != Items.AIR,
+        helper.assertTrue(parsed.value() != Items.AIR,
                 "Singleton-list tag fallback should not resolve to air");
         assertRoundTrips(helper, codec, parsed, "[\"#minecraft:planks\"]", "singleton-list item fallback");
         helper.succeed();
@@ -72,11 +77,11 @@ public class ItemWithFallbacksCodecTest {
         var parsed = CodecHelper.assertParses(helper, codec, CodecHelper.json(), sourceJson,
                 "ordered item fallback list");
 
-        CodecHelper.assertSame(helper, Items.AIR, parsed.item,
+        CodecHelper.assertSame(helper, Items.AIR, parsed.value(),
                 "Fallbacks that depend on tags should stay unresolved until initialization");
         helper.assertTrue(parsed.resolve(helper.getLevel().registryAccess(), false),
                 "Ordered item fallback list should initialize against live registry data");
-        helper.assertTrue(isInTag(helper.getLevel().registryAccess(), parsed.item, PLANKS_TAG),
+        helper.assertTrue(isInTag(helper.getLevel().registryAccess(), parsed.value(), PLANKS_TAG),
                 "Fallback resolution should stop at the first entry that resolves");
         assertRoundTrips(helper, codec, parsed, sourceJson, "ordered item fallback list");
         helper.succeed();
@@ -89,7 +94,7 @@ public class ItemWithFallbacksCodecTest {
                   "create_rns:first_missing_item",
                   "create_rns:second_missing_item"
                 ]
-                """, "None of the items resolved: [create_rns:first_missing_item, create_rns:second_missing_item]");
+                """, "None of the item resources or tags resolved: [create_rns:first_missing_item, create_rns:second_missing_item]");
         helper.succeed();
     }
 
@@ -98,8 +103,21 @@ public class ItemWithFallbacksCodecTest {
         var parsed = CodecHelper.assertParses(helper, ItemWithFallbacks.STRICT_CODEC, CodecHelper.json(),
                 "\"create_rns:definitely_missing_item\"", "deferred item fallback");
 
-        CodecHelper.assertSame(helper, Items.AIR, parsed.item,
+        CodecHelper.assertSame(helper, Items.AIR, parsed.value(),
                 "Unregistered strict fallback should remain unresolved until initialization");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void rejectsMalformedFallbacksWithoutPartialResults(GameTestHelper helper) {
+        for (var codec : List.of(ItemWithFallbacks.STRICT_CODEC, ItemWithFallbacks.LENIENT_CODEC)) {
+            for (var source : List.of("\"#\"", "[\"minecraft:stone\", \"#\"]")) {
+                var result = CodecHelper.parse(codec, CodecHelper.json(), source);
+                helper.assertTrue(result.error().isPresent(), "A tag without an id must fail decoding");
+                helper.assertTrue(result.resultOrPartial(message -> {}).isEmpty(),
+                        "Malformed fallbacks must not produce a partially decoded list");
+            }
+        }
         helper.succeed();
     }
 
@@ -136,11 +154,11 @@ public class ItemWithFallbacksCodecTest {
 
         var restored = roundTrip(ItemWithFallbacks.LENIENT_CODEC, parsed);
 
-        CodecHelper.assertSame(helper, Items.AIR, restored.item,
+        CodecHelper.assertSame(helper, Items.AIR, restored.value(),
                 "Codec round-trip should preserve unresolved tag-backed fallbacks before initialization");
         helper.assertTrue(restored.resolve(helper.getLevel().registryAccess(), false),
                 "Restored fallback should initialize against live registry data");
-        helper.assertTrue(isInTag(helper.getLevel().registryAccess(), restored.item, PLANKS_TAG),
+        helper.assertTrue(isInTag(helper.getLevel().registryAccess(), restored.value(), PLANKS_TAG),
                 "Codec round-trip should preserve the resolved main item");
         assertRoundTrips(helper, codec, restored, """
                 [
@@ -149,6 +167,19 @@ public class ItemWithFallbacksCodecTest {
                   "minecraft:diamond"
                 ]
                 """, "codec round-trip item fallback");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void stackSubstitutionAppliesOnlyToResolvedTags(GameTestHelper helper) {
+        var direct = new SubstitutingItemFallback("minecraft:stone");
+        helper.assertTrue(direct.resolve(helper.getLevel().registryAccess(), false), "Stone should resolve");
+        CodecHelper.assertSame(helper, ForgeRegistries.ITEMS.getValue(ResourceLocation.parse("minecraft:stone")),
+                direct.value(), "direct resource should remain unchanged");
+
+        var tag = new SubstitutingItemFallback("#minecraft:planks");
+        helper.assertTrue(tag.resolve(helper.getLevel().registryAccess(), false), "Planks tag should resolve");
+        CodecHelper.assertSame(helper, Items.DIAMOND, tag.value(), "tag result should use the stack substitution");
         helper.succeed();
     }
 
@@ -170,5 +201,18 @@ public class ItemWithFallbacksCodecTest {
     private static <T> T roundTrip(Codec<T> codec, T value) {
         var encoded = codec.encodeStart(NbtOps.INSTANCE, value).result().orElseThrow();
         return codec.parse(NbtOps.INSTANCE, encoded).result().orElseThrow();
+    }
+
+    @ParametersAreNonnullByDefault
+    @MethodsReturnNonnullByDefault
+    private static class SubstitutingItemFallback extends ItemWithFallbacks {
+        private SubstitutingItemFallback(String entry) {
+            super(List.of(ResourceOrTagLocation.parse(entry)), false);
+        }
+
+        @Override
+        protected Item resolveFromResourceStack(Item resource) {
+            return Items.DIAMOND;
+        }
     }
 }
