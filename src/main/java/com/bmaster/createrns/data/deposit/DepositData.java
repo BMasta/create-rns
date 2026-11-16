@@ -5,6 +5,7 @@ import com.bmaster.createrns.compat.kubejs.RNSKubeJSPluginBridge;
 import com.bmaster.createrns.content.deposit.mining.recipe.DepositDurability;
 import com.bmaster.createrns.content.deposit.worldgen.PlacementStrategy;
 import com.bmaster.createrns.data.DumpSafeOverrides;
+import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import com.mojang.math.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 
@@ -30,7 +31,8 @@ public final class DepositData {
     public static final ResourceLocation TEMPLATE_MEDIUM = ResourceLocation.fromNamespaceAndPath(CreateRNS.ID, "ore_deposit_medium");
     public static final ResourceLocation TEMPLATE_LARGE = ResourceLocation.fromNamespaceAndPath(CreateRNS.ID, "ore_deposit_large");
 
-    private static final ResourceLocation DEPOSIT_STRUCTURE_TAG_ID = CreateRNS.asResource("deposits");
+    private static final ResourceLocation DEPOSIT_STRUCTURE_TAG_ID =
+            ResourceLocation.fromNamespaceAndPath(CreateRNS.ID, "deposits");
 
     //=================================================== Presets ====================================================//
     public static final StructurePreset PRESET_OVERWORLD_RARE = new StructurePreset(
@@ -108,24 +110,24 @@ public final class DepositData {
                 .toList();
     }
 
-    public static List<String> metalScannerIconCandidates(String material) {
+    public static List<ResourceOrTagLocation> metalScannerIconCandidates(String material) {
         return List.of(
-                "#forge:raw_materials/" + material,
-                "#forge:ores/" + material,
-                "#forge:ingots/" + material,
-                "#forge:nuggets/" + material);
+                ResourceOrTagLocation.fromNamespaceAndPath("forge", "raw_materials/" + material, true),
+                ResourceOrTagLocation.fromNamespaceAndPath("forge", "ores/" + material, true),
+                ResourceOrTagLocation.fromNamespaceAndPath("forge", "ingots/" + material, true),
+                ResourceOrTagLocation.fromNamespaceAndPath("forge", "nuggets/" + material, true));
     }
 
-    public static List<String> gemScannerIconCandidates(String material) {
-        return List.of("#forge:gems/" + material);
+    public static List<ResourceOrTagLocation> gemScannerIconCandidates(String material) {
+        return List.of(ResourceOrTagLocation.fromNamespaceAndPath("forge", "gems/" + material, true));
     }
 
-    public static List<String> dustScannerIconCandidates(String material) {
-        return List.of("#forge:dusts/" + material);
+    public static List<ResourceOrTagLocation> dustScannerIconCandidates(String material) {
+        return List.of(ResourceOrTagLocation.fromNamespaceAndPath("forge", "dusts/" + material, true));
     }
 
-    public static List<String> coalScannerIconCandidates() {
-        return List.of("#minecraft:coals");
+    public static List<ResourceOrTagLocation> coalScannerIconCandidates() {
+        return List.of(ResourceOrTagLocation.withDefaultNamespace("coals", true));
     }
 
     public static ResourceLocation blockId(String namespace, String keyword) {
@@ -210,6 +212,8 @@ public final class DepositData {
 
     public record WeightedTemplate(ResourceLocation template, int weight) {}
 
+    public record WeightedStructure(ResourceLocation structureId, int weight) {}
+
     public record StructurePreset(
             ResourceLocation dimension, int depth, int depthDeviation, int weight, List<WeightedTemplate> templates
     ) {
@@ -242,8 +246,8 @@ public final class DepositData {
             int weight,
             List<WeightedTemplate> templates,
             PlacementStrategy placementStrategy,
-            List<String> scannerIconCandidates,
-            List<String> mapIconCandidates
+            List<ResourceOrTagLocation> scannerIconCandidates,
+            List<ResourceOrTagLocation> mapIconCandidates
     ) {
         public StructureEntry {
             templates = List.copyOf(templates);

@@ -4,6 +4,7 @@ import com.bmaster.createrns.data.deposit.DepositBlockBuilder.DepositBuildingCon
 import com.bmaster.createrns.data.deposit.DepositData.StructurePreset;
 import com.bmaster.createrns.data.deposit.DepositData.WeightedTemplate;
 import com.bmaster.createrns.data.DumpSafeOverrides;
+import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 
@@ -23,7 +24,7 @@ public class DepositStructureBuilder {
     public int depthDeviation = 0;
     public int weight = 2;
     public final List<WeightedTemplate> templates = new ArrayList<>();
-    public final List<String> scannerIconItemCandidates = new ArrayList<>();
+    public final List<ResourceOrTagLocation> scannerIconItemCandidates = new ArrayList<>();
 
     public DepositStructureBuilder dimension(ResourceLocation dimension) {
         this.dimension = dimension;
@@ -64,7 +65,7 @@ public class DepositStructureBuilder {
     }
 
     public DepositStructureBuilder scannerIcon(String candidateId) {
-        scannerIconItemCandidates.add(candidateId);
+        scannerIconItemCandidates.add(ResourceOrTagLocation.parse(candidateId));
         return this;
     }
 

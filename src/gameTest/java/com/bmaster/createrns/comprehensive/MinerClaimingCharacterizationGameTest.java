@@ -15,15 +15,19 @@ import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
+import com.bmaster.createrns.util.TestConfigScope;
 import com.simibubi.create.AllBlocks;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -50,6 +54,35 @@ public class MinerClaimingCharacterizationGameTest {
 
     private static final int TEST_RPM = 128;
     private static final int LEGACY_MINING_PROGRESS = MiningProcess.BASE_PROGRESS - 1;
+    private static final String INFINITE_CONFIG_BATCH = "durability_infinite";
+    private static final String FINITE_CONFIG_BATCH = "durability_finite";
+
+    private static @Nullable TestConfigScope infiniteConfig;
+    private static @Nullable TestConfigScope finiteConfig;
+
+    @BeforeBatch(batch = INFINITE_CONFIG_BATCH)
+    public static void configureInfiniteBatch(ServerLevel level) {
+        infiniteConfig = TestConfigScope.open(ServerConfig.SPEC);
+        ServerConfig.INFINITE_DEPOSITS.set(true);
+    }
+
+    @AfterBatch(batch = INFINITE_CONFIG_BATCH)
+    public static void restoreInfiniteBatch(ServerLevel level) {
+        if (infiniteConfig != null) infiniteConfig.close();
+        infiniteConfig = null;
+    }
+
+    @BeforeBatch(batch = FINITE_CONFIG_BATCH)
+    public static void configureFiniteBatch(ServerLevel level) {
+        finiteConfig = TestConfigScope.open(ServerConfig.SPEC);
+        ServerConfig.INFINITE_DEPOSITS.set(false);
+    }
+
+    @AfterBatch(batch = FINITE_CONFIG_BATCH)
+    public static void restoreFiniteBatch(ServerLevel level) {
+        if (finiteConfig != null) finiteConfig.close();
+        finiteConfig = null;
+    }
 
     @GameTest(template = "empty16x16", timeoutTicks = 20)
     public void exclusiveClaimsDoNotOverlapAndReleasedClaimsAreReclaimed(GameTestHelper helper) {
@@ -335,142 +368,119 @@ public class MinerClaimingCharacterizationGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty16x16", batch = "durability_infinite", timeoutTicks = 15)
+    @GameTest(template = "empty16x16", batch = INFINITE_CONFIG_BATCH, timeoutTicks = 15)
     public void infiniteDepositsDoNotInitializeDurabilityWhenClaimed(GameTestHelper helper) {
-        boolean previousInfiniteDeposits = ServerConfig.INFINITE_DEPOSITS.get();
-        ServerConfig.INFINITE_DEPOSITS.set(true);
-        try {
-            var centerPos = new BlockPos(5, 2, 5);
-            var expectedVein = absolutePlane(helper, 4, 2, 4, 6, 6);
-            var miner = miner(helper, 5, 5, 5)
-                    .deposit(4, 2, 4, 6, 2, 6, RNSDeposits.IRON_DEPOSIT.get())
-                    .place();
+        var centerPos = new BlockPos(5, 2, 5);
+        var expectedVein = absolutePlane(helper, 4, 2, 4, 6, 6);
+        var miner = miner(helper, 5, 5, 5)
+                .deposit(4, 2, 4, 6, 2, 6, RNSDeposits.IRON_DEPOSIT.get())
+                .place();
 
-            miner.assemble(TEST_RPM);
+        miner.assemble(TEST_RPM);
 
-            helper.runAtTickTime(2, () -> {
-                try {
-                    helper.assertFalse(getClaimedBlocks(helper, miner).isEmpty(),
-                            "Miner should claim at least one infinite deposit block");
-                    for (var pos : expectedVein) {
-                        CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, pos), OptionalLong.empty(),
-                                "raw durability for an infinite deposit block");
-                    }
-
-                    var absoluteCenterPos = helper.absolutePos(centerPos);
-                    CodecHelper.assertValueEqual(helper, DepositDurabilityManager.getDepositBlockDurability(
-                                    helper.getLevel(), absoluteCenterPos),
-                            0L, "public durability for an infinite deposit block");
-                    CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, absoluteCenterPos),
-                            OptionalLong.empty(), "raw durability after reading an infinite deposit block");
-                } finally {
-                    ServerConfig.INFINITE_DEPOSITS.set(previousInfiniteDeposits);
-                }
-                helper.succeed();
-            });
-        } catch (RuntimeException | Error e) {
-            ServerConfig.INFINITE_DEPOSITS.set(previousInfiniteDeposits);
-            throw e;
-        }
-    }
-
-    @GameTest(template = "empty16x16", batch = "durability_finite", timeoutTicks = 15)
-    public void finiteClaimInitializesEntireVeinAndInfiniteModePreservesRawDurability(GameTestHelper helper) {
-        boolean previousInfiniteDeposits = ServerConfig.INFINITE_DEPOSITS.get();
-        ServerConfig.INFINITE_DEPOSITS.set(false);
-        try {
-            int miningRadius = ServerConfig.MINING_RADIUS.get();
-            helper.assertTrue(miningRadius <= 7, "Test requires a mining radius of at most 7 blocks");
-
-            var centerPos = new BlockPos(7, 2, 7);
-            var edgePos = new BlockPos(4, 2, 7);
-            var unclaimedPos = new BlockPos(15, 2, 7);
-            var expectedVeinBuilder = new HashSet<BlockPos>();
-            for (int x = 4; x <= 10; x++) {
-                for (int z = 4; z <= 10; z++) {
-                    expectedVeinBuilder.add(helper.absolutePos(new BlockPos(x, 2, z)));
-                }
-            }
-            for (int x = 11; x <= 15; x++) {
-                expectedVeinBuilder.add(helper.absolutePos(new BlockPos(x, 2, 7)));
-            }
-            var expectedVein = Set.copyOf(expectedVeinBuilder);
-            var miner = miner(helper, 7, 5, 7)
-                    .deposit(4, 2, 4, 10, 2, 10, RNSDeposits.IRON_DEPOSIT.get())
-                    .deposit(11, 2, 7, 15, 2, 7, RNSDeposits.IRON_DEPOSIT.get())
-                    .place();
-
+        helper.runAtTickTime(2, () -> {
+            helper.assertFalse(getClaimedBlocks(helper, miner).isEmpty(),
+                    "Miner should claim at least one infinite deposit block");
             for (var pos : expectedVein) {
                 CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, pos), OptionalLong.empty(),
-                        "raw durability immediately after deposit placement");
+                        "raw durability for an infinite deposit block");
             }
 
-            miner.assemble(TEST_RPM);
+            var absoluteCenterPos = helper.absolutePos(centerPos);
+            CodecHelper.assertValueEqual(helper, DepositDurabilityManager.getDepositBlockDurability(
+                            helper.getLevel(), absoluteCenterPos),
+                    0L, "public durability for an infinite deposit block");
+            CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, absoluteCenterPos),
+                    OptionalLong.empty(), "raw durability after reading an infinite deposit block");
+            helper.succeed();
+        });
+    }
 
-            helper.runAtTickTime(2, () -> {
-                try {
-                    var level = helper.getLevel();
-                    var absoluteCenterPos = helper.absolutePos(centerPos);
-                    var absoluteEdgePos = helper.absolutePos(edgePos);
-                    var absoluteUnclaimedPos = helper.absolutePos(unclaimedPos);
-                    var claimedBlocks = getClaimedBlocks(helper, miner);
-                    helper.assertFalse(claimedBlocks.contains(absoluteUnclaimedPos),
-                            "Tail endpoint should be outside the miner's claiming area");
+    @GameTest(template = "empty16x16", batch = FINITE_CONFIG_BATCH, timeoutTicks = 15)
+    public void finiteClaimInitializesEntireVeinAndInfiniteModePreservesRawDurability(GameTestHelper helper) {
+        int miningRadius = ServerConfig.MINING_RADIUS.get();
+        helper.assertTrue(miningRadius <= 7, "Test requires a mining radius of at most 7 blocks");
 
-                    var rawBeforeInfinite = new HashMap<BlockPos, Long>();
-                    for (var pos : expectedVein) {
-                        var raw = getRawDepositDurability(helper, pos);
-                        helper.assertTrue(raw.isPresent(),
-                                "Every block in the connected vein should have initialized durability");
-                        rawBeforeInfinite.put(pos, raw.getAsLong());
-                    }
-
-                    var recipe = MiningRecipeLookup.find(level, RNSDeposits.IRON_DEPOSIT.get());
-                    helper.assertTrue(recipe != null, "Iron deposit should have a mining recipe");
-                    var durability = recipe.getDurability();
-                    assertDurabilityWithinRecipeSpread(helper, rawBeforeInfinite.get(absoluteCenterPos),
-                            durability.core(), durability, "core deposit durability");
-                    assertDurabilityWithinRecipeSpread(helper, rawBeforeInfinite.get(absoluteEdgePos),
-                            durability.edge(), durability, "edge deposit durability");
-
-                    helper.destroyBlock(unclaimedPos);
-                    CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, absoluteUnclaimedPos),
-                            OptionalLong.empty(), "raw durability after destroying a deposit block");
-                    rawBeforeInfinite.remove(absoluteUnclaimedPos);
-
-                    ServerConfig.INFINITE_DEPOSITS.set(true);
-                    for (var entry : rawBeforeInfinite.entrySet()) {
-                        CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, entry.getKey()),
-                                OptionalLong.of(entry.getValue()),
-                                "raw durability retained after enabling infinite deposits");
-                    }
-
-                    long originalCenterDurability = rawBeforeInfinite.get(absoluteCenterPos);
-                    long replacementCenterDurability = originalCenterDurability + 1;
-                    CodecHelper.assertValueEqual(helper, DepositDurabilityManager.getDepositBlockDurability(
-                            level, absoluteCenterPos), 0L, "public durability after enabling infinite deposits");
-                    helper.assertFalse(DepositDurabilityManager.setDepositBlockDurability(
-                                    level, absoluteCenterPos, replacementCenterDurability),
-                            "Policy-aware durability setter should reject changes while deposits are infinite");
-                    CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, absoluteCenterPos),
-                            OptionalLong.of(originalCenterDurability),
-                            "raw durability after rejected policy-aware change");
-                } finally {
-                    ServerConfig.INFINITE_DEPOSITS.set(previousInfiniteDeposits);
-                }
-                helper.succeed();
-            });
-        } catch (RuntimeException | Error e) {
-            ServerConfig.INFINITE_DEPOSITS.set(previousInfiniteDeposits);
-            throw e;
+        var centerPos = new BlockPos(7, 2, 7);
+        var edgePos = new BlockPos(4, 2, 7);
+        var unclaimedPos = new BlockPos(15, 2, 7);
+        var expectedVeinBuilder = new HashSet<BlockPos>();
+        for (int x = 4; x <= 10; x++) {
+            for (int z = 4; z <= 10; z++) {
+                expectedVeinBuilder.add(helper.absolutePos(new BlockPos(x, 2, z)));
+            }
         }
+        for (int x = 11; x <= 15; x++) {
+            expectedVeinBuilder.add(helper.absolutePos(new BlockPos(x, 2, 7)));
+        }
+        var expectedVein = Set.copyOf(expectedVeinBuilder);
+        var miner = miner(helper, 7, 5, 7)
+                .deposit(4, 2, 4, 10, 2, 10, RNSDeposits.IRON_DEPOSIT.get())
+                .deposit(11, 2, 7, 15, 2, 7, RNSDeposits.IRON_DEPOSIT.get())
+                .place();
+
+        for (var pos : expectedVein) {
+            CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, pos), OptionalLong.empty(),
+                    "raw durability immediately after deposit placement");
+        }
+
+        miner.assemble(TEST_RPM);
+
+        helper.runAtTickTime(2, () -> {
+            var level = helper.getLevel();
+            var absoluteCenterPos = helper.absolutePos(centerPos);
+            var absoluteEdgePos = helper.absolutePos(edgePos);
+            var absoluteUnclaimedPos = helper.absolutePos(unclaimedPos);
+            var claimedBlocks = getClaimedBlocks(helper, miner);
+            helper.assertFalse(claimedBlocks.contains(absoluteUnclaimedPos),
+                    "Tail endpoint should be outside the miner's claiming area");
+
+            var rawBeforeInfinite = new HashMap<BlockPos, Long>();
+            for (var pos : expectedVein) {
+                var raw = getRawDepositDurability(helper, pos);
+                helper.assertTrue(raw.isPresent(),
+                        "Every block in the connected vein should have initialized durability");
+                rawBeforeInfinite.put(pos, raw.getAsLong());
+            }
+
+            var recipe = MiningRecipeLookup.find(level, RNSDeposits.IRON_DEPOSIT.get());
+            helper.assertTrue(recipe != null, "Iron deposit should have a mining recipe");
+            var durability = recipe.getDurability();
+            assertDurabilityWithinRecipeSpread(helper, rawBeforeInfinite.get(absoluteCenterPos),
+                    durability.core(), durability, "core deposit durability");
+            assertDurabilityWithinRecipeSpread(helper, rawBeforeInfinite.get(absoluteEdgePos),
+                    durability.edge(), durability, "edge deposit durability");
+
+            helper.destroyBlock(unclaimedPos);
+            CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, absoluteUnclaimedPos),
+                    OptionalLong.empty(), "raw durability after destroying a deposit block");
+            rawBeforeInfinite.remove(absoluteUnclaimedPos);
+
+            ServerConfig.INFINITE_DEPOSITS.set(true);
+            for (var entry : rawBeforeInfinite.entrySet()) {
+                CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, entry.getKey()),
+                        OptionalLong.of(entry.getValue()),
+                        "raw durability retained after enabling infinite deposits");
+            }
+
+            long originalCenterDurability = rawBeforeInfinite.get(absoluteCenterPos);
+            long replacementCenterDurability = originalCenterDurability + 1;
+            CodecHelper.assertValueEqual(helper, DepositDurabilityManager.getDepositBlockDurability(
+                    level, absoluteCenterPos), 0L, "public durability after enabling infinite deposits");
+            helper.assertFalse(DepositDurabilityManager.setDepositBlockDurability(
+                            level, absoluteCenterPos, replacementCenterDurability),
+                    "Policy-aware durability setter should reject changes while deposits are infinite");
+            CodecHelper.assertValueEqual(helper, getRawDepositDurability(helper, absoluteCenterPos),
+                    OptionalLong.of(originalCenterDurability),
+                    "raw durability after rejected policy-aware change");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty16x16")
     public void finiteDurabilityDepletesAndNormalRemovalClearsStoredValue(GameTestHelper helper) {
-        boolean previousInfiniteDeposits = ServerConfig.INFINITE_DEPOSITS.get();
-        ServerConfig.INFINITE_DEPOSITS.set(false);
-        try {
+        try (var ignored = TestConfigScope.open(ServerConfig.SPEC)) {
+            ServerConfig.INFINITE_DEPOSITS.set(false);
             var relativePos = new BlockPos(5, 2, 5);
             var absolutePos = helper.absolutePos(relativePos);
             var level = helper.getLevel();
@@ -502,8 +512,6 @@ public class MinerClaimingCharacterizationGameTest {
             CodecHelper.assertValueEqual(helper,
                     DepositDurabilityManager.getDepositBlockDurability(level, absolutePos, false), -1L,
                     "durability entry after normal block removal");
-        } finally {
-            ServerConfig.INFINITE_DEPOSITS.set(previousInfiniteDeposits);
         }
         helper.succeed();
     }
@@ -582,19 +590,25 @@ public class MinerClaimingCharacterizationGameTest {
 
         miner.assemble(TEST_RPM);
 
-        helper.runAtTickTime(2, () -> {
-            var behavior = miner.behavior();
-            var expectedStart = helper.absolutePos(miner.headPos()).relative(behavior.getOperatingDirection());
-            CodecHelper.assertValueEqual(helper, behavior.getOperatingStart(), expectedStart,
-                    "Local operating start should touch the mine-head tip");
-            helper.assertTrue(behavior.getOperatingBoundingBox() != null,
-                    "Assembled miner should have mining bounds");
-            helper.assertTrue(behavior.getClaimedDepositBlocks() != null,
-                    "Assembled miner should initialize its local claim");
-            helper.assertTrue(miner.process().level == helper.getLevel(),
-                    "Mining process should use the miner's level");
-            helper.succeed();
-        });
+        // Assembly depends on kinetic updates and is not guaranteed to finish by a fixed tick.
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(miner.behavior().isAssembled(),
+                        "Miner should assemble before checking its local claim"))
+                .thenExecute(() -> {
+                    var behavior = miner.behavior();
+                    var expectedStart = helper.absolutePos(miner.headPos()).relative(behavior.getOperatingDirection());
+                    CodecHelper.assertValueEqual(helper, behavior.getOperatingStart(), expectedStart,
+                            "Local operating start should touch the mine-head tip");
+                    helper.assertTrue(behavior.getOperatingBoundingBox() != null,
+                            "Assembled miner should have mining bounds");
+                    helper.assertTrue(behavior.getClaimedDepositBlocks() != null,
+                            "Assembled miner should initialize its local claim");
+                    helper.assertTrue(miner.process() != null,
+                            "Assembled miner should initialize its mining process");
+                    helper.assertTrue(miner.process().level == helper.getLevel(),
+                            "Mining process should use the miner's level");
+                })
+                .thenSucceed();
     }
 
     private static MinerSetupBuilder miner(GameTestHelper helper, int x, int y, int z) {

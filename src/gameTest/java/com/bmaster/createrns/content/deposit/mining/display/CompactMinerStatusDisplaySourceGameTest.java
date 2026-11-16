@@ -8,6 +8,7 @@ import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
+import com.bmaster.createrns.util.TestConfigScope;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllDisplayTargets;
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
@@ -325,12 +326,9 @@ public class CompactMinerStatusDisplaySourceGameTest {
     }
 
     private static void withInfiniteDeposits(boolean infiniteDeposits, Runnable action) {
-        boolean previousValue = ServerConfig.INFINITE_DEPOSITS.get();
-        ServerConfig.INFINITE_DEPOSITS.set(infiniteDeposits);
-        try {
+        try (var ignored = TestConfigScope.open(ServerConfig.SPEC)) {
+            ServerConfig.INFINITE_DEPOSITS.set(infiniteDeposits);
             action.run();
-        } finally {
-            ServerConfig.INFINITE_DEPOSITS.set(previousValue);
         }
     }
 

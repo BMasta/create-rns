@@ -9,6 +9,7 @@ import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
+import com.bmaster.createrns.util.TestConfigScope;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.infrastructure.config.AllConfigs;
@@ -50,45 +51,42 @@ public class MinerMiningBehaviourGameTest {
     private static final String COLLECTS_CONFIG_BATCH = "miner_mining_collects_config";
     private static final String DEPLETION_CONFIG_BATCH = "miner_mining_depletion_config";
 
-    private static @Nullable ServerConfigValues dropsPreviousConfig;
-    private static @Nullable ServerConfigValues collectsPreviousConfig;
-    private static @Nullable ServerConfigValues depletionPreviousConfig;
-    private static boolean depletionPreviousInfiniteDeposits;
+    private static @Nullable TestConfigScope dropsConfig;
+    private static @Nullable TestConfigScope collectsConfig;
+    private static @Nullable TestConfigScope depletionConfig;
 
     @BeforeBatch(batch = DROPS_CONFIG_BATCH)
     public static void configureDropsBatch(ServerLevel level) {
-        dropsPreviousConfig = setServerConfig(90, 1, 256);
+        dropsConfig = setServerConfig(90, 1, 256);
     }
 
     @AfterBatch(batch = DROPS_CONFIG_BATCH)
     public static void restoreDropsBatch(ServerLevel level) {
-        restoreServerConfig(dropsPreviousConfig);
-        dropsPreviousConfig = null;
+        if (dropsConfig != null) dropsConfig.close();
+        dropsConfig = null;
     }
 
     @BeforeBatch(batch = COLLECTS_CONFIG_BATCH)
     public static void configureCollectsBatch(ServerLevel level) {
-        collectsPreviousConfig = setServerConfig(60, 3, 256);
+        collectsConfig = setServerConfig(60, 3, 256);
     }
 
     @AfterBatch(batch = COLLECTS_CONFIG_BATCH)
     public static void restoreCollectsBatch(ServerLevel level) {
-        restoreServerConfig(collectsPreviousConfig);
-        collectsPreviousConfig = null;
+        if (collectsConfig != null) collectsConfig.close();
+        collectsConfig = null;
     }
 
     @BeforeBatch(batch = DEPLETION_CONFIG_BATCH)
     public static void configureDepletionBatch(ServerLevel level) {
-        depletionPreviousConfig = setServerConfig(DEPLETION_MINING_SPEED, DEPLETION_MINING_RADIUS, DEPLETION_RPM);
-        depletionPreviousInfiniteDeposits = ServerConfig.INFINITE_DEPOSITS.get();
+        depletionConfig = setServerConfig(DEPLETION_MINING_SPEED, DEPLETION_MINING_RADIUS, DEPLETION_RPM);
         ServerConfig.INFINITE_DEPOSITS.set(false);
     }
 
     @AfterBatch(batch = DEPLETION_CONFIG_BATCH)
     public static void restoreDepletionBatch(ServerLevel level) {
-        ServerConfig.INFINITE_DEPOSITS.set(depletionPreviousInfiniteDeposits);
-        restoreServerConfig(depletionPreviousConfig);
-        depletionPreviousConfig = null;
+        if (depletionConfig != null) depletionConfig.close();
+        depletionConfig = null;
     }
 
     @GameTest(template = "empty16x16", batch = DROPS_CONFIG_BATCH, timeoutTicks = 140)
@@ -335,23 +333,17 @@ public class MinerMiningBehaviourGameTest {
         });
     }
 
-    private static ServerConfigValues setServerConfig(int miningSpeed, int miningRadius, int maxRpm) {
-        var previous = new ServerConfigValues(
-                ServerConfig.MINING_SPEED.get(),
-                ServerConfig.MINING_RADIUS.get(),
-                AllConfigs.server().kinetics.maxRotationSpeed.get()
-        );
-        ServerConfig.MINING_SPEED.set(miningSpeed);
-        ServerConfig.MINING_RADIUS.set(miningRadius);
-        AllConfigs.server().kinetics.maxRotationSpeed.set(maxRpm);
-        return previous;
-    }
-
-    private static void restoreServerConfig(@Nullable ServerConfigValues previous) {
-        if (previous == null) return;
-        ServerConfig.MINING_SPEED.set(previous.miningSpeed());
-        ServerConfig.MINING_RADIUS.set(previous.miningRadius());
-        AllConfigs.server().kinetics.maxRotationSpeed.set(previous.maxRpm());
+    private static TestConfigScope setServerConfig(int miningSpeed, int miningRadius, int maxRpm) {
+        var config = TestConfigScope.open(ServerConfig.SPEC, AllConfigs.server().specification);
+        try {
+            ServerConfig.MINING_SPEED.set(miningSpeed);
+            ServerConfig.MINING_RADIUS.set(miningRadius);
+            AllConfigs.server().kinetics.maxRotationSpeed.set(maxRpm);
+            return config;
+        } catch (RuntimeException | Error exception) {
+            config.close();
+            throw exception;
+        }
     }
 
     private static MinerSetupBuilder miner(GameTestHelper helper, int x, int y, int z) {
@@ -403,9 +395,6 @@ public class MinerMiningBehaviourGameTest {
         h.assertTrue(miner.process().innerProcesses.size() == 1,
                 "Unexpected number of inner processes: " + miner.process().innerProcesses.size() +
                         " (1 expected)");
-    }
-
-    private record ServerConfigValues(int miningSpeed, int miningRadius, int maxRpm) {
     }
 }
 

@@ -8,6 +8,7 @@ import com.bmaster.createrns.content.deposit.mining.MiningProcess;
 import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.CodecHelper;
+import com.bmaster.createrns.util.TestConfigScope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -117,12 +118,9 @@ public class MiningProcessSerialization {
     }
 
     private static void withInfiniteDeposits(boolean infiniteDeposits, Runnable action) {
-        boolean previousValue = ServerConfig.INFINITE_DEPOSITS.get();
-        ServerConfig.INFINITE_DEPOSITS.set(infiniteDeposits);
-        try {
+        try (var ignored = TestConfigScope.open(ServerConfig.SPEC)) {
+            ServerConfig.INFINITE_DEPOSITS.set(infiniteDeposits);
             action.run();
-        } finally {
-            ServerConfig.INFINITE_DEPOSITS.set(previousValue);
         }
     }
 
