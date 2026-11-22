@@ -3,10 +3,10 @@ package com.bmaster.createrns.compat.kubejs;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
-import javax.annotation.ParametersAreNonnullByDefault;
 
 /// Used for safely interacting with the plugin regardless of KubeJS availability
 @MethodsReturnNonnullByDefault
