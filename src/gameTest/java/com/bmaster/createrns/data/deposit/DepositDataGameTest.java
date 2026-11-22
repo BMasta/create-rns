@@ -5,6 +5,7 @@ import com.bmaster.createrns.RNSRegistries;
 import com.bmaster.createrns.content.deposit.spec.DepositSpecLookup;
 import com.bmaster.createrns.content.deposit.worldgen.PlacementStrategy;
 import com.bmaster.createrns.data.DumpSafeOverrides;
+import com.bmaster.createrns.data.pack.DynamicDatapackContent;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.Utils;
 import net.minecraft.core.registries.Registries;
@@ -63,36 +64,46 @@ public class DepositDataGameTest {
     }
 
     @GameTest(template = "empty16x16")
+    public void builtInStructuresHaveDefaultWeights(GameTestHelper helper) {
+        var structures = DynamicDatapackContent.RESOURCES.structures;
+        helper.assertFalse(structures.isEmpty(), "Expected registered built-in structures");
+        for (var structure : structures) {
+            helper.assertTrue(structure.weight() != null, "Missing weight for built-in structure " + structure.id());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
     public void dimensionDefaultsPreserveBuiltInNames(GameTestHelper helper) {
-        CodecHelper.assertValueEqual(helper, DepositData.structureSetId(CreateRNS.ID, Level.OVERWORLD.location()).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.structureSetId(CreateRNS.ID, Level.OVERWORLD.location()).toString(),
                 "create_rns:deposits", "Overworld structure set");
-        CodecHelper.assertValueEqual(helper, DepositData.structureSetId(CreateRNS.ID, Level.NETHER.location()).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.structureSetId(CreateRNS.ID, Level.NETHER.location()).toString(),
                 "create_rns:nether_deposits", "Nether structure set");
-        CodecHelper.assertValueEqual(helper, DepositData.biomeTagId(CreateRNS.ID, Level.OVERWORLD.location()).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.biomeTagId(CreateRNS.ID, Level.OVERWORLD.location()).toString(),
                 "create_rns:has_deposit", "Overworld biome tag");
-        CodecHelper.assertValueEqual(helper, DepositData.biomeTagId(CreateRNS.ID, Level.NETHER.location()).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.biomeTagId(CreateRNS.ID, Level.NETHER.location()).toString(),
                 "create_rns:has_deposit_nether", "Nether biome tag");
-        helper.assertTrue(DepositData.defaultPlacementStrategy(Level.NETHER.location()) == PlacementStrategy.NETHER,
+        helper.assertTrue(DepositResources.defaultPlacementStrategy(Level.NETHER.location()) == PlacementStrategy.NETHER,
                 "Nether placement");
         var custom = ResourceLocation.parse("mymod:custom_dimension");
-        helper.assertTrue(DepositData.defaultPlacementStrategy(custom) == PlacementStrategy.OVERWORLD,
+        helper.assertTrue(DepositResources.defaultPlacementStrategy(custom) == PlacementStrategy.OVERWORLD,
                 "Other dimensions use overworld placement");
         helper.succeed();
     }
 
     @GameTest(template = "empty16x16")
     public void resourceNamesPreserveNamespacesAndPaths(GameTestHelper helper) {
-        CodecHelper.assertValueEqual(helper, DepositData.processorId("scripts", ResourceLocation.parse("mymod:ores/tin")).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.processorId("scripts", ResourceLocation.parse("mymod:ores/tin")).toString(),
                 "scripts:replace_with_mymod_ores/tin", "Processor uses full target block id");
-        CodecHelper.assertValueEqual(helper, DepositData.processorId(CreateRNS.ID, "iron").toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.processorId(CreateRNS.ID, "iron").toString(),
                 "create_rns:replace_with_create_rns_iron_deposit_block", "Built-in processor name");
-        CodecHelper.assertValueEqual(helper, DepositData.specId(CreateRNS.ID, Level.NETHER.location(), "gold").toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.specId(CreateRNS.ID, Level.NETHER.location(), "gold").toString(),
                 "create_rns:nether_gold", "Built-in spec name");
-        CodecHelper.assertValueEqual(helper, DepositData.specId(ResourceLocation.parse("mymod:deposit_tin")).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.specId(ResourceLocation.parse("mymod:deposit_tin")).toString(),
                 "mymod:tin", "Strip leading deposit prefix");
-        CodecHelper.assertValueEqual(helper, DepositData.specId(ResourceLocation.parse("mymod:ores/deposit_tin")).toString(),
+        CodecHelper.assertValueEqual(helper, DepositResources.specId(ResourceLocation.parse("mymod:ores/deposit_tin")).toString(),
                 "mymod:ores/deposit_tin", "Preserve paths without a leading deposit prefix");
-        CodecHelper.assertValueEqual(helper, DepositData.structureLangKey(ResourceLocation.parse("mymod:ores/tin")),
+        CodecHelper.assertValueEqual(helper, DepositResources.structureLangKey(ResourceLocation.parse("mymod:ores/tin")),
                 "mymod.structure.ores.tin", "Structure translation key");
         var name = DepositSpecLookup.getDepositName(ResourceKey.create(Registries.STRUCTURE,
                 ResourceLocation.parse("mymod:ores/tin")));

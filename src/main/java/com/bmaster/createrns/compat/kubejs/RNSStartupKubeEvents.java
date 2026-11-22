@@ -1,6 +1,9 @@
 package com.bmaster.createrns.compat.kubejs;
 
 import dev.latvian.mods.kubejs.bindings.event.StartupEvents;
+import com.bmaster.createrns.compat.kubejs.deposit.catalysts.CatalystsKubeEvent;
+import com.bmaster.createrns.compat.kubejs.deposit.enable.EnableDepositsKubeEvent;
+import com.bmaster.createrns.compat.kubejs.deposit.structures.DepositStructuresKubeEvent;
 import dev.latvian.mods.kubejs.event.EventHandler;
 import net.minecraft.MethodsReturnNonnullByDefault;
 

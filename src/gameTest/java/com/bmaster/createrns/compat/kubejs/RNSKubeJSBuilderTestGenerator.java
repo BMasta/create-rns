@@ -23,7 +23,7 @@ public class RNSKubeJSBuilderTestGenerator extends DataJsonGenerator {
         this.generatedById = generatedById;
     }
 
-    Map<ResourceLocation, GeneratedData> generatedById() {
+    public Map<ResourceLocation, GeneratedData> generatedById() {
         return Map.copyOf(generatedById);
     }
 }

@@ -1,7 +1,11 @@
-package com.bmaster.createrns.compat.kubejs;
+package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDeposits;
+import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTest;
+import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestContext;
+import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestHelper;
+import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestRunner;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeHelper;
 import com.bmaster.createrns.util.CodecHelper;

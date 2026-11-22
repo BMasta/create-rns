@@ -3,7 +3,7 @@ package com.bmaster.createrns;
 import com.bmaster.createrns.compat.Mods;
 import com.bmaster.createrns.content.deposit.DepositBlock;
 import com.bmaster.createrns.data.deposit.*;
-import com.bmaster.createrns.data.deposit.DepositData.WeightedItemEntry;
+import com.bmaster.createrns.data.deposit.DepositResources.WeightedItemEntry;
 import com.bmaster.createrns.data.DumpSafeOverrides;
 import com.bmaster.createrns.RNSTags.RNSBlockTags;
 import com.simibubi.create.Create;
@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
@@ -53,6 +54,15 @@ public class RNSDeposits {
             ResourceLocation.fromNamespaceAndPath(CreateRNS.ID, "stabilizing_resonance");
     public static final ResourceLocation CATA_OVERCLOCK =
             ResourceLocation.fromNamespaceAndPath(CreateRNS.ID, "overclock");
+    public static final Set<ResourceLocation> CATALYSTS = Set.of(
+            CATA_FAINT_RESONANCE,
+            CATA_RESONANCE,
+            CATA_FAINT_SHATTERING_RESONANCE,
+            CATA_SHATTERING_RESONANCE,
+            CATA_FAINT_STABILIZING_RESONANCE,
+            CATA_STABILIZING_RESONANCE,
+            CATA_OVERCLOCK
+    );
 
     public static final int COLOR_FAINT_RESONANCE = 0xFF968CB3;
     public static final int COLOR_RESONANCE = 0xFF8572BF;
@@ -67,7 +77,7 @@ public class RNSDeposits {
             .create("coal")
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_COMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_COMMON)
                     .scannerIconCoal())
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -83,7 +93,7 @@ public class RNSDeposits {
             .create("iron")
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_COMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_COMMON)
                     .scannerIconMetal("iron"))
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -99,7 +109,7 @@ public class RNSDeposits {
             .create("copper")
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_COMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_COMMON)
                     .scannerIconMetal("copper"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -117,7 +127,7 @@ public class RNSDeposits {
             .create("zinc")
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconMetal("zinc"))
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -137,11 +147,11 @@ public class RNSDeposits {
             .create("gold")
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconMetal("gold"))
             .attach(ctx -> DepositStructureBuilder.create(ctx)
                     .dimension(DumpSafeOverrides.NETHER)
-                    .preset(DepositData.PRESET_NETHER_COMMON)
+                    .preset(DepositResources.PRESET_NETHER_COMMON)
                     .scannerIconMetal("gold"))
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -166,7 +176,7 @@ public class RNSDeposits {
             .disableByDefault()
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconGem("lapis"))
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -182,7 +192,7 @@ public class RNSDeposits {
             .create("redstone")
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconDust("redstone"))
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -202,7 +212,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("tin_ore")
             .enableWhenBlockPresent("deepslate_tin_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_COMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_COMMON)
                     .scannerIconMetal("tin"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -220,7 +230,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("osmium_ore")
             .enableWhenBlockPresent("deepslate_osmium_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_COMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_COMMON)
                     .scannerIconMetal("osmium"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -238,7 +248,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("lead_ore")
             .enableWhenBlockPresent("deepslate_lead_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_UNCOMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_UNCOMMON)
                     .scannerIconMetal("lead"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -256,7 +266,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("nickel_ore")
             .enableWhenBlockPresent("deepslate_nickel_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_UNCOMMON)
+                    .preset(DepositResources.PRESET_OVERWORLD_UNCOMMON)
                     .scannerIconMetal("nickel"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -274,7 +284,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("silver_ore")
             .enableWhenBlockPresent("deepslate_silver_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconMetal("silver"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -292,7 +302,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("platinum_ore")
             .enableWhenBlockPresent("deepslate_platinum_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconMetal("platinum"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -310,7 +320,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("uranium_ore")
             .enableWhenBlockPresent("deepslate_uranium_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIconMetal("uranium"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -330,7 +340,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("thorium_ore")
             .enableWhenBlockPresent("deepslate_thorium_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
-                    .preset(DepositData.PRESET_OVERWORLD_RARE)
+                    .preset(DepositResources.PRESET_OVERWORLD_RARE)
                     .scannerIcon(Mods.NEW_AGE.ID + ":thorium")
                     .scannerIconMetal("thorium"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
@@ -352,7 +362,7 @@ public class RNSDeposits {
             .transform(depositBlockDefaults())
             .attach(ctx -> DepositStructureBuilder.create(ctx)
                     .dimension(DumpSafeOverrides.NETHER)
-                    .preset(DepositData.PRESET_NETHER_COMMON)
+                    .preset(DepositResources.PRESET_NETHER_COMMON)
                     .scannerIconGem("quartz"))
             .attach(id -> MiningRecipeBuilder.create(id)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -374,7 +384,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("cobalt_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
                     .dimension(DumpSafeOverrides.NETHER)
-                    .preset(DepositData.PRESET_NETHER_RARE)
+                    .preset(DepositResources.PRESET_NETHER_RARE)
                     .scannerIconMetal("cobalt"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)
                     .replaceWhenDepleted(CreateRNS.ID + ":depleted_deposit_block")
@@ -392,7 +402,7 @@ public class RNSDeposits {
             .enableWhenBlockPresent("wolframite_ore")
             .attach(ctx -> DepositStructureBuilder.create(ctx)
                     .dimension(DumpSafeOverrides.NETHER)
-                    .preset(DepositData.PRESET_NETHER_RARE)
+                    .preset(DepositResources.PRESET_NETHER_RARE)
                     .scannerIconMetal("wolframite")
                     .scannerIcon(Mods.METALLURGY.ID + ":raw_tungsten"))
             .attach(ctx -> MiningRecipeBuilder.create(ctx)

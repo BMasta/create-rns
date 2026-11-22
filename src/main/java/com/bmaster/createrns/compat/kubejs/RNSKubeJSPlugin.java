@@ -1,6 +1,9 @@
 package com.bmaster.createrns.compat.kubejs;
 
 import com.bmaster.createrns.CreateRNS;
+import com.bmaster.createrns.compat.kubejs.deposit.block.DepositBlockKubeBuilder;
+import com.bmaster.createrns.compat.kubejs.deposit.recipe.MiningRecipeKubeSchema;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupEventProcessor;
 import dev.latvian.mods.kubejs.KubeJSPlugin;
 import dev.latvian.mods.kubejs.client.LangEventJS;
 import dev.latvian.mods.kubejs.generator.DataJsonGenerator;
@@ -14,11 +17,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class RNSKubeJSPlugin extends KubeJSPlugin {
     static {
-        RNSKubeJSPluginBridge.install(
-                RNSKubeJSAssembler::isManagingDeposits,
-                RNSKubeJSAssembler::getEnabledDepositBlocks,
-                RNSKubeJSAssembler::getSelectedStructureIds
-        );
+        RNSKubeJSPluginBridge.install(() -> KubeStartupEventProcessor.INSTANCE.getProcessedEvents().selectedDepositBlocks());
     }
 
     @Override
@@ -41,16 +40,17 @@ public class RNSKubeJSPlugin extends KubeJSPlugin {
 
     @Override
     public void generateDataJsons(DataJsonGenerator generator) {
-        RNSKubeJSAssembler.fromCurrentEvents().generateData(generator);
+        KubeStartupEventProcessor.INSTANCE.generateData(generator);
+    }
+
+    @Override
+    public void onServerReload() {
+        // KubeJS 6 resets the server console after datapack generation. Capture diagnostics after that reset.
+        KubeStartupEventProcessor.INSTANCE.reportErrors();
     }
 
     @Override
     public void generateLang(LangEventJS event) {
-        RNSKubeJSAssembler.fromCurrentEvents().generateLang(event);
-    }
-
-    @Override
-    public void clearCaches() {
-        RNSKubeJSAssembler.resetCaches();
+        KubeStartupEventProcessor.INSTANCE.generateLang(event);
     }
 }

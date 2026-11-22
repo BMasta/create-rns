@@ -8,7 +8,7 @@ import com.bmaster.createrns.content.deposit.info.IDepositIndex;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.content.deposit.spec.DepositSpec;
 import com.bmaster.createrns.data.pack.DynamicDatapack;
-import com.bmaster.createrns.data.deposit.DepositData;
+import com.bmaster.createrns.data.pack.DynamicDatapackContent;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
@@ -59,8 +59,8 @@ public class CommonModEvents {
     public static void onBuildCreativeModeTabContents(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() != RNSMisc.MAIN_TAB.getKey()) return;
 
-        for (var block : DepositData.getHiddenBlocks()) {
-            var depItem = ForgeRegistries.ITEMS.getValue(block.blockId());
+        for (var block : DynamicDatapackContent.RESOURCES.getHiddenBlocks()) {
+            var depItem = ForgeRegistries.ITEMS.getValue(block.id());
             if (depItem == null) continue;
             e.getEntries().remove(new ItemStack(depItem));
         }
