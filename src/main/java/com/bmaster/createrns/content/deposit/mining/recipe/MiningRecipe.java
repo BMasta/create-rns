@@ -162,7 +162,7 @@ public class MiningRecipe implements Recipe<Container> {
     }
 
     public static class Serializer implements RecipeSerializer<MiningRecipe> {
-        public static MiningRecipe.Serializer INSTANCE = new MiningRecipe.Serializer();
+        public static final MiningRecipe.Serializer INSTANCE = new MiningRecipe.Serializer();
 
         @Override
         public MiningRecipe fromJson(ResourceLocation id, JsonObject json) {

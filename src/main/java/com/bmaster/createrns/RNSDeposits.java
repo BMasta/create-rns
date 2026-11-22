@@ -587,6 +587,7 @@ public class RNSDeposits {
         return "#forge:gems/" + keyword;
     }
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 }

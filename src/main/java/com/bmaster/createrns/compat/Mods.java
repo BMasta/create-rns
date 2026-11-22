@@ -3,6 +3,7 @@ package com.bmaster.createrns.compat;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.LoadingModList;
 
+@SuppressWarnings("SpellCheckingInspection")
 public enum Mods {
     KUBEJS("kubejs"),
     EMI("emi"),

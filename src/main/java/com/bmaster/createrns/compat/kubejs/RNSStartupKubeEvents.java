@@ -19,6 +19,7 @@ public class RNSStartupKubeEvents {
     public static final EventHandler RNS_ENABLE_DEPOSITS =
             StartupEvents.GROUP.startup("rnsEnableDeposits", () -> EnableDepositsKubeEvent.class);
 
+    @SuppressWarnings("EmptyMethod")
     public static void init() {
     }
 
