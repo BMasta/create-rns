@@ -86,8 +86,8 @@ public class DepositDataGameTest {
         helper.assertTrue(DepositResources.defaultPlacementStrategy(Level.NETHER.location()) == PlacementStrategy.NETHER,
                 "Nether placement");
         var custom = ResourceLocation.parse("mymod:custom_dimension");
-        helper.assertTrue(DepositResources.defaultPlacementStrategy(custom) == PlacementStrategy.OVERWORLD,
-                "Other dimensions use overworld placement");
+        helper.assertTrue(DepositResources.defaultPlacementStrategy(custom) == PlacementStrategy.DEFAULT,
+                "Custom dimensions use default placement");
         helper.succeed();
     }
 

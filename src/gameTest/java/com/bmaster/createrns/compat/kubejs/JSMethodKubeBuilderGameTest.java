@@ -62,6 +62,20 @@ public class JSMethodKubeBuilderGameTest {
     }
 
     @RNSKubeJSBuilderTest
+    private static void biomeParseErrorIsSourcedAtTheJsCall(RNSKubeJSBuilderTestContext context) {
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        var builder = context.structureSet().end();
+        scope.put(cx, "builder", scope, Context.javaToJS(cx, builder, scope));
+        var error = expectScriptError(cx, scope, "\nbuilder.biome('#bad tag')");
+        context.helper().assertValueEqual(error.source(), new KubeSourceLine(SCRIPT_NAME, 2),
+                "Invalid biome attributed to its script call");
+        context.helper().assertValueEqual(error.getMessage(), "Invalid biome or biome tag id: #bad tag",
+                "Preserve the parser diagnostic");
+        context.helper().assertFalse(builder.isValid(), "A parser exception invalidates the dimension builder");
+    }
+
+    @RNSKubeJSBuilderTest
     private static void blockSetterIsOnlyAvailableOnCreatedStructures(RNSKubeJSBuilderTestContext context) {
         var cx = Context.enter();
         var scope = cx.initStandardObjects();

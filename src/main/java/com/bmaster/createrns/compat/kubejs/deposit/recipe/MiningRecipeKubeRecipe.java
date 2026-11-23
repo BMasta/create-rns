@@ -57,6 +57,12 @@ public class MiningRecipeKubeRecipe extends RecipeJS {
         return this;
     }
 
+    @Info("Shortcut for dimension(\"minecraft:the_end\")")
+    public MiningRecipeKubeRecipe end() {
+        setValue(MiningRecipeKubeSchema.DIMENSION, MiningRecipeKubeSchema.END_ID);
+        return this;
+    }
+
     @Info("""
             Deposits that run out of resources will be replaced with this block. Does not have to be a deposit block.
             Note that finite deposits must be enabled in the server config for this setting to take effect.

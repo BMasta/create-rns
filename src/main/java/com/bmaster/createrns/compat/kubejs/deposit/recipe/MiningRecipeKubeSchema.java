@@ -14,6 +14,7 @@ public class MiningRecipeKubeSchema {
     static final String AIR_BLOCK_ID = "minecraft:air";
     static final String OVERWORLD_ID = "minecraft:overworld";
     static final String NETHER_ID = "minecraft:the_nether";
+    static final String END_ID = "minecraft:the_end";
     static final int DEFAULT_WEIGHT = 1;
 
     private static final RecipeKey<Long> DURABILITY_CORE =
