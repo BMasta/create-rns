@@ -8,6 +8,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -23,7 +24,7 @@ public class YieldCodecTest {
 
     @GameTest(template = "empty16x16")
     public void weightedItemParsesAndInitializesFromItemCandidate(GameTestHelper helper) {
-        var weightedItem = CodecHelper.assertParses(helper, Yield.WeightedItem.CODEC,
+        var weightedItem = CodecHelper.assertParses(helper, Yield.WeightedItemStack.CODEC,
                 CodecHelper.json(), """
                         {
                           "item": "minecraft:diamond",
@@ -42,7 +43,7 @@ public class YieldCodecTest {
 
     @GameTest(template = "empty16x16")
     public void weightedItemRejectsUnregisteredStrictDirectItemDuringDecoding(GameTestHelper helper) {
-        CodecHelper.assertFails(helper, Yield.WeightedItem.CODEC, CodecHelper.json(), """
+        CodecHelper.assertFails(helper, Yield.WeightedItemStack.CODEC, CodecHelper.json(), """
                 {
                   "item": "create_rns:definitely_missing_item",
                   "weight": 1
@@ -53,7 +54,7 @@ public class YieldCodecTest {
 
     @GameTest(template = "empty16x16")
     public void weightedItemInitializesFromLiveItemTags(GameTestHelper helper) {
-        var weightedItem = CodecHelper.assertParses(helper, Yield.WeightedItem.CODEC,
+        var weightedItem = CodecHelper.assertParses(helper, Yield.WeightedItemStack.CODEC,
                 CodecHelper.json(), """
                         {
                           "item": "#minecraft:planks",
@@ -74,7 +75,7 @@ public class YieldCodecTest {
 
     @GameTest(template = "empty16x16")
     public void compatWeightedItemAllowsMissingCandidates(GameTestHelper helper) {
-        var weightedItem = CodecHelper.assertParses(helper, Yield.WeightedItem.CODEC,
+        var weightedItem = CodecHelper.assertParses(helper, Yield.WeightedItemStack.CODEC,
                 CodecHelper.json(), """
                         {
                           "item": "create_rns:definitely_missing_item",
@@ -96,6 +97,7 @@ public class YieldCodecTest {
                           "items": [
                             {
                               "item": "minecraft:diamond",
+                              "count": 99,
                               "weight": 2
                             }
                           ],
@@ -105,13 +107,23 @@ public class YieldCodecTest {
 
         CodecHelper.assertFloat(helper, yield.chance, 1.0f, "yield chance");
         CodecHelper.assertValueEqual(helper, yield.items.size(), 1, "yield weighted item count");
-        CodecHelper.assertValueEqual(helper, yield.slotColor, 0, "yield slot color");
         CodecHelper.assertValueEqual(helper, yield.getCRSIds().size(), 1, "yield catalyst count");
-        CodecHelper.assertValueEqual(helper, yield.getCRSIds().get(0), CreateRNS.asResource("overclock"),
-                "yield catalyst id");
+        CodecHelper.assertValueEqual(helper, yield.getCRSIds().get(0), CreateRNS.asResource("overclock"), "yield catalyst id");
+        CodecHelper.assertValueEqual(helper, yield.slotColor, 0, "yield slot color");
+
+        var networkData = Yield.STREAM_CODEC.encodeStart(NbtOps.INSTANCE, yield).result().orElseThrow();
+        var restored = Yield.STREAM_CODEC.parse(NbtOps.INSTANCE, networkData).result().orElseThrow();
+        CodecHelper.assertValueEqual(helper, restored.items.get(0).count, 99, "stream codec stack count");
+        var encoded = Yield.CODEC.encodeStart(CodecHelper.registries(helper), yield).result().orElseThrow();
+        var entry = encoded.getAsJsonObject().getAsJsonArray("items").get(0).getAsJsonObject();
+        CodecHelper.assertValueEqual(helper, entry.get("count").getAsInt(), 99, "encoded count is independent of weight");
+        CodecHelper.assertValueEqual(helper, restored.getCRSIds(), yield.getCRSIds(),
+                "stream codec catalyst ids");
         helper.assertTrue(yield.initialize(helper.getLevel().registryAccess()),
                 "Yield initialization should succeed when referenced catalysts exist in the live registry");
-        CodecHelper.assertSame(helper, Items.DIAMOND, yield.items.get(0).item, "initialized yield item");
+        CodecHelper.assertSame(helper, Items.DIAMOND, yield.items.get(0).item,
+                "initialized yield item");
+        CodecHelper.assertValueEqual(helper, yield.roll(helper.getLevel().random).getCount(), 99, "rolled stack count");
         helper.succeed();
     }
 

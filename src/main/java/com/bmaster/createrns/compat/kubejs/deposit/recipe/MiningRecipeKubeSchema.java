@@ -1,5 +1,7 @@
 package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
+import com.bmaster.createrns.content.deposit.mining.recipe.Yield.WeightedItemStack;
+import com.mojang.datafixers.util.Either;
 import dev.latvian.mods.kubejs.recipe.RecipeKey;
 import dev.latvian.mods.kubejs.recipe.component.*;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeSchema;
@@ -16,6 +18,7 @@ public class MiningRecipeKubeSchema {
     static final String NETHER_ID = "minecraft:the_nether";
     static final String END_ID = "minecraft:the_end";
     static final int DEFAULT_WEIGHT = 1;
+    static final int DEFAULT_COUNT = 1;
 
     private static final RecipeKey<Long> DURABILITY_CORE =
             NumberComponent.longRange(1, Long.MAX_VALUE).key("core");
@@ -26,14 +29,17 @@ public class MiningRecipeKubeSchema {
     static final RecipeComponentBuilder DURABILITY_COMPONENT =
             RecipeComponent.builder(DURABILITY_CORE, DURABILITY_EDGE, DURABILITY_RANDOM_SPREAD);
 
-    static final ArrayRecipeComponent<String> CANDIDATE_IDS_COMPONENT = StringComponent.ANY.asArray();
-    private static final RecipeKey<String[]> WEIGHTED_ITEM_IDS = CANDIDATE_IDS_COMPONENT.key("item");
+    // Scripted yields use one ID. Existing datapack recipes can also supply an ordered fallback list.
+    private static final RecipeKey<Either<String, String[]>> WEIGHTED_ITEM_IDS =
+            StringComponent.ANY.or(StringComponent.ANY.asArray()).key("item");
+    private static final RecipeKey<Integer> WEIGHTED_ITEM_COUNT =
+            NumberComponent.intRange(1, WeightedItemStack.MAX_COUNT).key("count").optional(DEFAULT_COUNT);
     private static final RecipeKey<Boolean> WEIGHTED_ITEM_COMPAT =
             BooleanComponent.BOOLEAN.key("compat").optional(false);
     private static final RecipeKey<Integer> WEIGHTED_ITEM_WEIGHT =
             NumberComponent.intRange(1, Integer.MAX_VALUE).key("weight").optional(DEFAULT_WEIGHT);
     static final RecipeComponentBuilder WEIGHTED_ITEM_COMPONENT =
-            RecipeComponent.builder(WEIGHTED_ITEM_IDS, WEIGHTED_ITEM_COMPAT, WEIGHTED_ITEM_WEIGHT);
+            RecipeComponent.builder(WEIGHTED_ITEM_IDS, WEIGHTED_ITEM_COUNT, WEIGHTED_ITEM_WEIGHT, WEIGHTED_ITEM_COMPAT);
 
     static final ArrayRecipeComponent<String> CATALYSTS_COMPONENT = StringComponent.NON_EMPTY.asArray();
     static final ArrayRecipeComponent<RecipeComponentBuilderMap> YIELD_ITEMS_COMPONENT = WEIGHTED_ITEM_COMPONENT.asArray();
@@ -90,13 +96,12 @@ public class MiningRecipeKubeSchema {
         return durability;
     }
 
-    static RecipeComponentBuilderMap weightedItem(String[] candidateIds, boolean compat, @Nullable Integer weight) {
+    static RecipeComponentBuilderMap weightedItem(String id, int count, int weight) {
         var item = new RecipeComponentBuilderMap(WEIGHTED_ITEM_COMPONENT);
-        item.put(WEIGHTED_ITEM_IDS, candidateIds);
-        if (compat)
-            item.put(WEIGHTED_ITEM_COMPAT, true);
-        if (weight != null)
-            item.put(WEIGHTED_ITEM_WEIGHT, weight);
+        item.put(WEIGHTED_ITEM_IDS, Either.left(id));
+        if (count != DEFAULT_COUNT) item.put(WEIGHTED_ITEM_COUNT, count);
+        if (weight != DEFAULT_WEIGHT) item.put(WEIGHTED_ITEM_WEIGHT, weight);
+        item.put(WEIGHTED_ITEM_COMPAT, false);
         return item;
     }
 

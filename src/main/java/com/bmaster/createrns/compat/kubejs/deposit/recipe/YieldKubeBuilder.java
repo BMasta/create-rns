@@ -1,8 +1,8 @@
 package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
+import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import dev.latvian.mods.kubejs.recipe.component.RecipeComponentBuilderMap;
 import dev.latvian.mods.kubejs.typings.Info;
-import dev.latvian.mods.kubejs.util.ListJS;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 
@@ -14,6 +14,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 public class YieldKubeBuilder {
     private static final int DEFAULT_WEIGHT = 1;
+    private static final int DEFAULT_COUNT = 1;
     private static final int RGB_STRING_LENGTH = 7;
     private static final long OPAQUE_ARGB_MASK = 0xFF000000L;
 
@@ -29,30 +30,24 @@ public class YieldKubeBuilder {
         return this;
     }
 
-    @Info("Adds an item or ordered item-tag fallback list with an explicit weight.")
-    public YieldKubeBuilder item(Object candidateIds, int weight) {
-        return item(candidateIds(candidateIds), weight, false);
+    @Info("Adds an item with the default weight of 1. Passing an item tag will pick the first available item.")
+    public YieldKubeBuilder item(String itemOrTagId) {
+        return addItemStack(itemOrTagId, DEFAULT_COUNT, DEFAULT_WEIGHT);
     }
 
-    @Info("Adds an item or ordered item-tag fallback list with the default weight of 1.")
-    public YieldKubeBuilder item(Object candidateIds) {
-        return item(candidateIds(candidateIds), DEFAULT_WEIGHT, false);
+    @Info("Adds an item with configurable weight. Passing an item tag will pick the first available item.")
+    public YieldKubeBuilder item(String itemOrTagId, int weight) {
+        return addItemStack(itemOrTagId, DEFAULT_COUNT, weight);
     }
 
-    @Info("""
-            Adds a compat item or ordered item-tag fallback list with an explicit weight.
-            Compat items are allowed to resolve to nothing without making the whole recipe invalid.
-            """)
-    public YieldKubeBuilder compatItem(Object candidateIds, int weight) {
-        return item(candidateIds(candidateIds), weight, true);
+    @Info("Adds an item stack with the default weight of 1. Passing an item tag will pick the first available item.")
+    public YieldKubeBuilder itemStack(String itemOrTagId, int count) {
+        return addItemStack(itemOrTagId, count, DEFAULT_WEIGHT);
     }
 
-    @Info("""
-            Adds a compat item or ordered item-tag fallback list with the default weight of 1.
-            Compat items are allowed to resolve to nothing without making the whole recipe invalid.
-            """)
-    public YieldKubeBuilder compatItem(Object candidateIds) {
-        return item(candidateIds(candidateIds), DEFAULT_WEIGHT, true);
+    @Info("Adds an item stack with configurable weight. Passing an item tag will pick the first available item.")
+    public YieldKubeBuilder itemStack(String itemOrTagId, int count, int weight) {
+        return addItemStack(itemOrTagId, count, weight);
     }
 
     @Info("Requires the specified catalyst requirement set for this yield.")
@@ -89,31 +84,11 @@ public class YieldKubeBuilder {
         );
     }
 
-    private YieldKubeBuilder item(List<String> candidateIds, int weight, boolean compat) {
-        var normalizedIds = candidateIds.stream()
-                .map(YieldKubeBuilder::normalizeCandidateId)
-                .toArray(String[]::new);
-        items.add(MiningRecipeKubeSchema.weightedItem(
-                normalizedIds,
-                compat,
-                weight != DEFAULT_WEIGHT ? weight : null
-        ));
+    private YieldKubeBuilder addItemStack(String itemOrTagId, int count, int weight) {
+        var parsed = ResourceOrTagLocation.tryParse(itemOrTagId);
+        var id = parsed == null ? itemOrTagId : parsed.encode();
+        items.add(MiningRecipeKubeSchema.weightedItem(id, count, weight));
         return this;
-    }
-
-    private static String normalizeCandidateId(String candidateId) {
-        if (candidateId.startsWith("#")) {
-            var tagId = candidateId.substring(1);
-            return "#" + (tagId.contains(":") ? tagId : "minecraft:" + tagId);
-        }
-
-        return candidateId.contains(":") ? candidateId : "minecraft:" + candidateId;
-    }
-
-    private static List<String> candidateIds(Object candidateIds) {
-        return ListJS.orSelf(candidateIds).stream()
-                .map(String::valueOf)
-                .toList();
     }
 
     private static int parseJeiSlotColor(String jeiSlotColor) {
