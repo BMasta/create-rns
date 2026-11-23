@@ -122,4 +122,10 @@ public class Utils {
         if (directory != null) return tagId.withPrefix(directory + "/");
         return resourceFileLocation(registryId, tagId).withPrefix("tags/");
     }
+
+    public static ResourceLocation parseDimension(String id) {
+        var location = ResourceLocation.parse(id);
+        if (location.getPath().isEmpty()) throw new IllegalArgumentException("Dimension id must have a path");
+        return location;
+    }
 }

@@ -2,6 +2,7 @@ package com.bmaster.createrns.compat.jei;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSBlocks;
+import com.bmaster.createrns.data.deposit.DepositResources;
 import com.bmaster.createrns.RNSRecipeTypes;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
@@ -50,11 +51,10 @@ public class RNSJEI implements IModPlugin {
         categories = MiningRecipeLookup.getAllRelevantDimensions(level).stream().collect(Collectors.toMap(
                 d -> d,
                 d -> {
-                    var dimRL = d.location();
-                    var dimSuffix = (d == Level.OVERWORLD ? "" : "_" + dimRL.getNamespace() + "_" + dimRL.getPath());
+                    var categoryRL = DepositResources.miningCategoryId(d.location());
                     return new MiningRecipeCategory(
                             reg.getJeiHelpers().getGuiHelper(),
-                            RecipeType.create(CreateRNS.ID, "mining" + dimSuffix, MiningRecipe.class));
+                            RecipeType.create(categoryRL.getNamespace(), categoryRL.getPath(), MiningRecipe.class));
                 },
                 (o, n) -> o,
                 Object2ObjectOpenHashMap::new

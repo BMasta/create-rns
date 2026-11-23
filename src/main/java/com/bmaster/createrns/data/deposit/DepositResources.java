@@ -153,6 +153,11 @@ public final class DepositResources {
         }
     }
 
+    public static ResourceLocation miningCategoryId(ResourceLocation dimension) {
+        return ResourceLocation.fromNamespaceAndPath(CreateRNS.ID, dimension.equals(DumpSafeOverrides.OVERWORLD) ? "mining"
+                : "mining_" + dimension.getNamespace() + "_" + dimension.getPath());
+    }
+
     /// Vanilla dimensions are abbreviated
     public static String dimensionName(ResourceLocation dimension) {
         if (dimension.equals(DumpSafeOverrides.OVERWORLD)) {

@@ -1,5 +1,6 @@
 package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
+import com.bmaster.createrns.util.Utils;
 import com.google.gson.JsonSyntaxException;
 import dev.latvian.mods.kubejs.recipe.RecipeJS;
 import dev.latvian.mods.kubejs.recipe.component.RecipeComponentBuilderMap;
@@ -35,15 +36,22 @@ public class MiningRecipeKubeRecipe extends RecipeJS {
     }
 
     @Info("""
-            Makes this recipe functional in overworld. This is the default dimension unless specified otherwise.
-            A recipe can only target a single dimension.
+            Sets the target dimension for this mining recipe.
+            One recipe can only target a single dimension.
+            If a dimension does not have a recipe, it will use the existing recipe for any other dimension.
             """)
+    public MiningRecipeKubeRecipe dimension(String id) {
+        setValue(MiningRecipeKubeSchema.DIMENSION, Utils.parseDimension(id).toString());
+        return this;
+    }
+
+    @Info("Shortcut for dimension(\"minecraft:overworld\")")
     public MiningRecipeKubeRecipe overworld() {
         setValue(MiningRecipeKubeSchema.DIMENSION, MiningRecipeKubeSchema.OVERWORLD_ID);
         return this;
     }
 
-    @Info("Makes this recipe functional in the nether. A recipe can only target a single dimension.")
+    @Info("Shortcut for dimension(\"minecraft:the_nether\")")
     public MiningRecipeKubeRecipe nether() {
         setValue(MiningRecipeKubeSchema.DIMENSION, MiningRecipeKubeSchema.NETHER_ID);
         return this;
