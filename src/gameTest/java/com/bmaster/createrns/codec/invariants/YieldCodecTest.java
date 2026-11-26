@@ -2,6 +2,7 @@ package com.bmaster.createrns.codec.invariants;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler.CatalystEffects;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.LogCapture;
 import net.minecraft.core.RegistryAccess;
@@ -11,10 +12,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Collections;
 
 @GameTestHolder(CreateRNS.ID)
 @PrefixGameTestTemplate(false)
@@ -38,6 +43,19 @@ public class YieldCodecTest {
         helper.assertTrue(weightedItem.initialize(helper.getLevel().registryAccess()),
                 "Direct weighted items should initialize against live registry data");
         CodecHelper.assertSame(helper, Items.DIAMOND, weightedItem.item, "resolved weighted item");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void scaledCountRoundsUpOnlyWithinTolerance(GameTestHelper helper) {
+        var entry = CodecHelper.assertParses(helper, Yield.WeightedItemStack.CODEC, CodecHelper.json(),
+                """
+                {"item": "minecraft:diamond", "count": 2}
+                """, "two-item yield");
+        CodecHelper.assertValueEqual(helper, entry.scaledCount(2.4945), 4, "4.989 is outside the tolerance");
+        CodecHelper.assertValueEqual(helper, entry.scaledCount(2.495), 5, "4.99 is exactly at the threshold");
+        CodecHelper.assertValueEqual(helper, entry.scaledCount(2.4975), 5, "4.995 is inside the tolerance");
+        CodecHelper.assertValueEqual(helper, entry.scaledCount(0.495), 1, "0.99 produces one item");
         helper.succeed();
     }
 
@@ -123,7 +141,62 @@ public class YieldCodecTest {
                 "Yield initialization should succeed when referenced catalysts exist in the live registry");
         CodecHelper.assertSame(helper, Items.DIAMOND, yield.items.get(0).item,
                 "initialized yield item");
-        CodecHelper.assertValueEqual(helper, yield.roll(helper.getLevel().random).getCount(), 99, "rolled stack count");
+        CodecHelper.assertValueEqual(helper, yield.roll(helper.getLevel().random, new CatalystEffects(1f, 1d)).getCount(), 99,
+                "rolled stack count");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void explicitYieldChanceSurvivesCodecRoundTrip(GameTestHelper helper) {
+        var ops = CodecHelper.registries(helper);
+        var yield = CodecHelper.assertParses(helper, Yield.CODEC, ops, """
+                {"chance": 0.25, "items": [{"item": "minecraft:diamond"}]}
+                """, "yield with explicit chance");
+        CodecHelper.assertFloat(helper, yield.chance, 0.25f, "decoded yield chance");
+        var json = Yield.CODEC.encodeStart(ops, yield).result().orElseThrow().getAsJsonObject();
+        helper.assertTrue(json.has("chance"), "Encoding should preserve the chance field");
+        CodecHelper.assertFloat(helper, json.get("chance").getAsFloat(), 0.25f, "encoded yield chance");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void zeroChanceMultiplierSuppressesGuaranteedYield(GameTestHelper helper) {
+        var yield = CodecHelper.assertParses(helper, Yield.CODEC, CodecHelper.registries(helper), """
+                {"items": [{"item": "minecraft:diamond"}]}
+                """, "guaranteed yield");
+        helper.assertTrue(yield.initialize(helper.getLevel().registryAccess()), "Diamond yield should initialize");
+        helper.assertTrue(yield.roll(RandomSource.create(0), new CatalystEffects(1f, 1d)).is(Items.DIAMOND),
+                "Neutral effects should produce a diamond");
+        helper.assertTrue(yield.roll(RandomSource.create(0), new CatalystEffects(0f, 1d)).isEmpty(),
+                "An active zero chance multiplier should suppress the same roll");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void largeWeightsPreserveTheirCombinedTotal(GameTestHelper helper) {
+        var yield = CodecHelper.assertParses(helper, Yield.CODEC, CodecHelper.registries(helper), """
+                {"items": [{"item": "stone", "weight": 1500000000}, {"item": "diamond", "weight": 1500000000}]}
+                """, "yield with a total weight above the integer limit");
+        CodecHelper.assertValueEqual(helper, yield.getTotalWeight(), 3_000_000_000L, "Sum of valid item weights");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void guaranteedRollAtUpperBoundaryReturnsLastItem(GameTestHelper helper) {
+        // Twelve equal float weights sum to slightly less than the largest possible chance roll.
+        var firstEntries = Collections.nCopies(11, "{\"item\":\"stone\"}");
+        var json = "{\"items\":[" + String.join(",", firstEntries) + ",{\"item\":\"diamond\",\"count\":3}]}";
+        var yield = CodecHelper.assertParses(helper, Yield.CODEC, CodecHelper.registries(helper), json, "equal weights");
+        helper.assertTrue(yield.initialize(helper.getLevel().registryAccess()), "Weighted items should resolve");
+        var random = new LegacyRandomSource(0L) {
+            @Override
+            public float nextFloat() {
+                return Math.nextDown(1f);
+            }
+        };
+        var stack = yield.roll(random, new CatalystEffects(1f, 2d));
+        helper.assertTrue(stack.is(Items.DIAMOND), "The final item covers the rounding gap");
+        CodecHelper.assertValueEqual(helper, stack.getCount(), 6, "The fallback item receives the count multiplier");
         helper.succeed();
     }
 
@@ -177,7 +250,7 @@ public class YieldCodecTest {
     }
 
     @GameTest(template = "empty16x16")
-    public void yieldOmitsExplicitlyEmptyCatalystsAndKeepsDecodedListImmutable(GameTestHelper helper) {
+    public void yieldOmitsExplicitlyEmptyCatalysts(GameTestHelper helper) {
         var yield = CodecHelper.assertParses(helper, Yield.CODEC, CodecHelper.registries(helper), """
                 {
                   "items": [
@@ -198,6 +271,10 @@ public class YieldCodecTest {
             helper.fail("Decoded catalyst list should be immutable");
         } catch (UnsupportedOperationException ignored) {
         }
+
+        var networkData = Yield.STREAM_CODEC.encodeStart(NbtOps.INSTANCE, yield).result().orElseThrow();
+        var restored = Yield.STREAM_CODEC.parse(NbtOps.INSTANCE, networkData).result().orElseThrow();
+        helper.assertTrue(restored.getCRSes().isEmpty(), "Stream codec should preserve an empty catalyst list");
         helper.succeed();
     }
 

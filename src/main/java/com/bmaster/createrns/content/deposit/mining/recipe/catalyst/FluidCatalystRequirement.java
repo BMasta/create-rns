@@ -4,8 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Collection;
@@ -33,7 +31,7 @@ public class FluidCatalystRequirement extends CatalystRequirement {
     }
 
     @Override
-    public CatalystRequirementType<?> type() {
+    public CatalystRequirementType<FluidCatalystRequirement, FluidCatalystReservation> type() {
         return CatalystRequirementType.FLUID;
     }
 
@@ -51,28 +49,16 @@ public class FluidCatalystRequirement extends CatalystRequirement {
     }
 
     @Override
-    public boolean useCatalysts(Collection<Catalyst> catalysts, boolean simulate) {
-        // Simulate
-        var fluid = fluidStack.getFluid();
-        if (fluid == Fluids.EMPTY) return false;
-        var amountToDrain = fluidStack.getAmount();
-        for (var c : catalysts) {
-            if (!(c instanceof FluidCatalyst fluidCat)) continue;
-            amountToDrain -= fluidCat.tank.drain(new FluidStack(fluidStack, amountToDrain), IFluidHandler.FluidAction.SIMULATE)
-                    .getAmount();
-            if (amountToDrain <= 0) break;
-        }
-        if (amountToDrain > 0) return false;
-        if (simulate) return true;
+    public boolean reserve(Collection<Catalyst> catalysts, CatalystReservations reservations) {
+        var res = reservations.getForType(type());
+        var reservedStack = res.getMatchingFluidStack(fluidStack).orElse(null);
+        var reservedAmount = reservedStack != null ? reservedStack.getAmount() : 0;
 
-        // Drain
-        amountToDrain = fluidStack.getAmount();
-        for (var c : catalysts) {
-            if (!(c instanceof FluidCatalyst fluidCat)) continue;
-            amountToDrain -= fluidCat.tank.drain(new FluidStack(fluidStack, amountToDrain), IFluidHandler.FluidAction.EXECUTE)
-                    .getAmount();
-            if (amountToDrain <= 0) break;
+        if (FluidCatalystReservation.drain(catalysts, new FluidStack(fluidStack, fluidStack.getAmount() + reservedAmount), true)) {
+            if (reservedStack == null) res.addFluidStack(fluidStack.copy());
+            else reservedStack.grow(fluidStack.getAmount());
+            return true;
         }
-        return true;
+        return false;
     }
 }
