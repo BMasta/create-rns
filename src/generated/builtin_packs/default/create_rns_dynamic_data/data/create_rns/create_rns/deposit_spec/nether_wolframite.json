@@ -4,7 +4,8 @@
     "#forge:ores/wolframite",
     "#forge:ingots/wolframite",
     "#forge:nuggets/wolframite",
-    "createmetallurgy:raw_tungsten"
+    "createmetallurgy:raw_tungsten",
+    "create_rns:wolframite_deposit_block"
   ],
   "map_icon_item": "create_rns:wolframite_deposit_block",
   "structure": "create_rns:deposit_nether_wolframite",

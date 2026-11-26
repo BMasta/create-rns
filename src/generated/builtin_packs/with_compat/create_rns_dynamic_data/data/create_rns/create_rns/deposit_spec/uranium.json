@@ -3,7 +3,8 @@
     "#forge:raw_materials/uranium",
     "#forge:ores/uranium",
     "#forge:ingots/uranium",
-    "#forge:nuggets/uranium"
+    "#forge:nuggets/uranium",
+    "create_rns:uranium_deposit_block"
   ],
   "map_icon_item": "create_rns:uranium_deposit_block",
   "structure": "create_rns:deposit_uranium",

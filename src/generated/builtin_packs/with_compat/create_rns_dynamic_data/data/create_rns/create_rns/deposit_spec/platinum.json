@@ -3,7 +3,8 @@
     "#forge:raw_materials/platinum",
     "#forge:ores/platinum",
     "#forge:ingots/platinum",
-    "#forge:nuggets/platinum"
+    "#forge:nuggets/platinum",
+    "create_rns:platinum_deposit_block"
   ],
   "map_icon_item": "create_rns:platinum_deposit_block",
   "structure": "create_rns:deposit_platinum",

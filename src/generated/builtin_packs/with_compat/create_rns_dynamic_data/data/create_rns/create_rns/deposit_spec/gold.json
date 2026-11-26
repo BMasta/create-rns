@@ -3,7 +3,8 @@
     "#forge:raw_materials/gold",
     "#forge:ores/gold",
     "#forge:ingots/gold",
-    "#forge:nuggets/gold"
+    "#forge:nuggets/gold",
+    "create_rns:gold_deposit_block"
   ],
   "map_icon_item": "create_rns:gold_deposit_block",
   "structure": "create_rns:deposit_gold",

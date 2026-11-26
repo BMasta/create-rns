@@ -3,7 +3,8 @@
     "#forge:raw_materials/copper",
     "#forge:ores/copper",
     "#forge:ingots/copper",
-    "#forge:nuggets/copper"
+    "#forge:nuggets/copper",
+    "create_rns:copper_deposit_block"
   ],
   "map_icon_item": "create_rns:copper_deposit_block",
   "structure": "create_rns:deposit_copper",

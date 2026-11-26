@@ -3,7 +3,8 @@
     "#forge:raw_materials/nickel",
     "#forge:ores/nickel",
     "#forge:ingots/nickel",
-    "#forge:nuggets/nickel"
+    "#forge:nuggets/nickel",
+    "create_rns:nickel_deposit_block"
   ],
   "map_icon_item": "create_rns:nickel_deposit_block",
   "structure": "create_rns:deposit_nickel",

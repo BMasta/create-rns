@@ -1,5 +1,8 @@
 {
-  "scanner_icon_item": "#forge:gems/lapis",
+  "scanner_icon_item": [
+    "#forge:gems/lapis",
+    "create_rns:lapis_deposit_block"
+  ],
   "map_icon_item": "create_rns:lapis_deposit_block",
   "structure": "create_rns:deposit_lapis",
   "scannable": true

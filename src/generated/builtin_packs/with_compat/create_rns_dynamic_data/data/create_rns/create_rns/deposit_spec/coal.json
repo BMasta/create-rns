@@ -1,5 +1,8 @@
 {
-  "scanner_icon_item": "#minecraft:coals",
+  "scanner_icon_item": [
+    "#minecraft:coals",
+    "create_rns:coal_deposit_block"
+  ],
   "map_icon_item": "create_rns:coal_deposit_block",
   "structure": "create_rns:deposit_coal",
   "scannable": true
