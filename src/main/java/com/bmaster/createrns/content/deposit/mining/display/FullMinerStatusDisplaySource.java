@@ -42,9 +42,7 @@ public class FullMinerStatusDisplaySource extends TwoColumnDisplaySource {
         var status = MinerDisplaySourceFormatter.getStatus(bearing, behaviour);
         res.add(row("status", status));
         res.add(row("claimed", MinerDisplaySourceFormatter.formatCount((claimed != null) ? claimed.size() : 0)));
-        var uptime = MinerDisplaySourceFormatter.formattedPercentage(
-                stats.getUptimeTicks(), stats.getElapsedTicks(level), MinerDisplaySourceFormatter.NOT_COMPUTED);
-        res.add(row("uptime", uptime));
+        res.add(row("uptime", MinerDisplaySourceFormatter.formatPercentage(stats.getUptime())));
         res.add(row("mined", MinerDisplaySourceFormatter.formatCount(stats.minedResources)));
         if (!ServerConfig.INFINITE_DEPOSITS.getAsBoolean()) {
             res.add(row("consumed", MinerDisplaySourceFormatter.formatCount(stats.consumedResources)));

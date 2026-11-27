@@ -1,6 +1,7 @@
 package com.bmaster.createrns.content.deposit.mining;
 
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
+import com.bmaster.createrns.util.ISidedNBTSerializable;
 import com.bmaster.createrns.util.Utils;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -11,24 +12,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.util.INBTSerializable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class MiningStats implements INBTSerializable<CompoundTag> {
-    public enum RateEstimationStatus {
-        NONE, SOME, ALL
-    }
-
+public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
     public static final int UPTIME_GRACE_PERIOD_TICKS = 40;
 
     public long minedResources = 0;
@@ -36,43 +28,40 @@ public class MiningStats implements INBTSerializable<CompoundTag> {
     public final PerDepositResourceStat remainingResources = new PerDepositResourceStat();
     public final Object2LongOpenHashMap<Item> minedItems = new Object2LongOpenHashMap<>();
 
-    private boolean gracePeriod = true;
     private long uptimeTicks = 0;
-    private long startGameTime = -1;
-
-    public long getElapsedTicks(Level level) {
-        if (level == null || !isStarted()) return 0;
-        long elapsed = level.getGameTime() - startGameTime - UPTIME_GRACE_PERIOD_TICKS;
-        if (elapsed >= 0) gracePeriod = false;
-        return Math.max(0, elapsed);
-    }
+    private long idleTicks = 0;
+    private int graceTicksRemaining = -1;
 
     public boolean isStarted() {
-        return startGameTime >= 0;
+        return graceTicksRemaining >= 0;
     }
 
-    public long getUptimeTicks() {
-        return uptimeTicks;
+    /// Empty until updated at least once after the grace period
+    public OptionalDouble getUptime() {
+        long elapsedTicks = uptimeTicks + idleTicks;
+        return elapsedTicks > 0 ? OptionalDouble.of((double) uptimeTicks / elapsedTicks) : OptionalDouble.empty();
     }
 
-    public boolean updateUptimeTicks(Level level) {
+    public boolean updateUptime(boolean mining) {
         if (!isStarted()) return false;
-        // Refresh grace period
-        if (gracePeriod) getElapsedTicks(level);
-        if (gracePeriod) return false;
-        uptimeTicks++;
-        return true;
+        if (graceTicksRemaining > 0) {
+            graceTicksRemaining--;
+            return false;
+        }
+        if (mining) uptimeTicks++;
+        else idleTicks++;
+        return mining;
     }
 
-    public void start(Level level) {
+    public void start() {
         reset();
-        startGameTime = level.getGameTime();
+        graceTicksRemaining = UPTIME_GRACE_PERIOD_TICKS;
     }
 
     public void reset() {
-        gracePeriod = true;
-        startGameTime = -1;
+        graceTicksRemaining = -1;
         uptimeTicks = 0;
+        idleTicks = 0;
         minedResources = 0;
         consumedResources = 0;
         remainingResources.clear();
@@ -89,10 +78,10 @@ public class MiningStats implements INBTSerializable<CompoundTag> {
     }
 
     public LinkedHashMap<Item, Float> getRates(MiningProcess process) {
+        double hrs = (double) (uptimeTicks + idleTicks) / (SharedConstants.TICKS_PER_MINUTE * 60);
         return getEstimatedRates(process, 0).sequencedEntrySet().stream().collect(Collectors.toMap(
                 Map.Entry::getKey,
                 e -> {
-                    double hrs = (double) getElapsedTicks(process.level) / (SharedConstants.TICKS_PER_MINUTE * 60);
                     if (hrs <= 0) return 0f;
                     return (float) (minedItems.getOrDefault(e.getKey(), 0) / hrs);
                 },
@@ -113,8 +102,7 @@ public class MiningStats implements INBTSerializable<CompoundTag> {
     public LinkedHashMap<Item, Float> getEstimatedRates(MiningProcess process, int progressPerTick) {
         var rates = new Object2FloatOpenHashMap<Item>();
 
-        long elapsedTicks = getElapsedTicks(process.level);
-        float uptime = elapsedTicks > 0 ? (float) getUptimeTicks() / elapsedTicks : 1;
+        float uptime = (float) getUptime().orElse(1d);
 
         for (var ip : process.innerProcesses) {
             var yields = ip.recipe.getYields();
@@ -150,35 +138,37 @@ public class MiningStats implements INBTSerializable<CompoundTag> {
     }
 
     @Override
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        var nbt = new CompoundTag();
-        if (startGameTime >= 0) nbt.putLong("start_time", startGameTime);
-        nbt.putLong("uptime", uptimeTicks);
-        nbt.putLong("mined_resources", minedResources);
-        nbt.putLong("consumed_resources", consumedResources);
+    public CompoundTag serializeNBT(HolderLookup.Provider provider, boolean clientPacket) {
+        var tag = new CompoundTag();
+
+        tag.putInt("grace_ticks_remaining", graceTicksRemaining);
+        tag.putLong("uptime_ticks", uptimeTicks);
+        tag.putLong("idle_ticks", idleTicks);
+        tag.putLong("mined_resources", minedResources);
+        tag.putLong("consumed_resources", consumedResources);
 
         var remainingTag = new CompoundTag();
         for (var e : remainingResources.object2LongEntrySet()) {
             remainingTag.putLong(BuiltInRegistries.BLOCK.getKey(e.getKey()).toString(), e.getLongValue());
         }
-        nbt.put("remaining_resources", remainingTag);
+        tag.put("remaining_resources", remainingTag);
 
         var minedItemsTag = new CompoundTag();
         for (var e : minedItems.object2LongEntrySet()) {
             minedItemsTag.putLong(BuiltInRegistries.ITEM.getKey(e.getKey()).toString(), e.getLongValue());
         }
-        nbt.put("mined_items", minedItemsTag);
+        tag.put("mined_items", minedItemsTag);
 
-        return nbt;
+        return tag;
     }
 
     @Override
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag, boolean clientPacket) {
         reset();
-        if (tag.contains("start_time")) {
-            startGameTime = tag.getLong("start_time");
-        }
-        uptimeTicks = tag.getLong("uptime");
+
+        graceTicksRemaining = tag.getInt("grace_ticks_remaining");
+        uptimeTicks = tag.getLong("uptime_ticks");
+        idleTicks = tag.getLong("idle_ticks");
         minedResources = tag.getLong("mined_resources");
         consumedResources = tag.getLong("consumed_resources");
 

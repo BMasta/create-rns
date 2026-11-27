@@ -146,7 +146,7 @@ public class CompactMinerStatusDisplaySourceGameTest {
                     "Miner RPM should not fulfill its speed requirement");
             assertSimpleStatus(helper, displayLink, "Too Slow");
             assertStatus(helper, displayLink, UPTIME_STYLE, "Too Slow (... uptime)");
-            helper.assertValueEqual(miner.behavior().stats.getUptimeTicks(), 0L,
+            helper.assertTrue(miner.behavior().stats.getUptime().isEmpty(),
                     "Uptime should be ignored during the grace period");
             helper.succeed();
         });
@@ -159,17 +159,13 @@ public class CompactMinerStatusDisplaySourceGameTest {
 
         helper.runAtTickTime(MiningStats.UPTIME_GRACE_PERIOD_TICKS - 1, () -> {
             var stats = miner.behavior().stats;
-            helper.assertValueEqual(stats.getElapsedTicks(helper.getLevel()), 0L,
-                    "Elapsed time should be ignored during the grace period");
-            helper.assertValueEqual(stats.getUptimeTicks(), 0L,
+            helper.assertTrue(stats.getUptime().isEmpty(),
                     "Uptime should be ignored during the grace period");
         });
 
         helper.runAtTickTime(MiningStats.UPTIME_GRACE_PERIOD_TICKS + 5, () -> {
             var stats = miner.behavior().stats;
-            helper.assertTrue(stats.getElapsedTicks(helper.getLevel()) > 0,
-                    "Elapsed time should be tracked after the grace period");
-            helper.assertTrue(stats.getUptimeTicks() > 0,
+            helper.assertTrue(stats.getUptime().orElseThrow() > 0,
                     "Mining uptime should be tracked after the grace period");
             helper.succeed();
         });

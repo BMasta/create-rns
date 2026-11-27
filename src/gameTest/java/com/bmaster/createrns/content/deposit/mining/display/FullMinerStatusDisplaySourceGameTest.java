@@ -3,7 +3,6 @@ package com.bmaster.createrns.content.deposit.mining.display;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDeposits;
 import com.bmaster.createrns.RNSDisplaySources;
-import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
@@ -77,9 +76,9 @@ public class FullMinerStatusDisplaySourceGameTest {
         helper.runAtTickTime(2, () -> {
             var level = helper.getLevel();
             var statsTag = new CompoundTag();
-            statsTag.putLong("start_time",
-                    level.getGameTime() - MiningStats.UPTIME_GRACE_PERIOD_TICKS - ELAPSED_TICKS);
-            statsTag.putLong("uptime", UPTIME_TICKS);
+            statsTag.putInt("grace_ticks_remaining", 0);
+            statsTag.putLong("idle_ticks", ELAPSED_TICKS - UPTIME_TICKS);
+            statsTag.putLong("uptime_ticks", UPTIME_TICKS);
             statsTag.putLong("mined_resources", MINED_RESOURCES);
             statsTag.putLong("consumed_resources", CONSUMED_RESOURCES);
             var remainingResources = new CompoundTag();
@@ -87,7 +86,7 @@ public class FullMinerStatusDisplaySourceGameTest {
                     BuiltInRegistries.BLOCK.getKey(RNSDeposits.DEPLETED_DEPOSIT.get()).toString(),
                     REMAINING_RESOURCES);
             statsTag.put("remaining_resources", remainingResources);
-            miner.behavior().stats.deserializeNBT(level.registryAccess(), statsTag);
+            miner.behavior().stats.deserializeNBT(level.registryAccess(), statsTag, false);
 
             withInfiniteDeposits(false, () -> assertFullStatus(helper, displayLink, FINITE_RESOURCE_LINES));
             helper.succeed();

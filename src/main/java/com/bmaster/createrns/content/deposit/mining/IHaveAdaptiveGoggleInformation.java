@@ -13,7 +13,6 @@ import java.util.function.BiFunction;
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public interface IHaveAdaptiveGoggleInformation extends IHaveGoggleInformation {
-    /// Must have a mining behavior
     BlockEntity getTargetBlockEntity();
 
     /// Rendered if not shifted or if all secondaries failed to render

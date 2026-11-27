@@ -10,7 +10,6 @@ import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -98,8 +97,10 @@ public abstract class MiningBehaviour extends ClaimingBehaviour implements IDepo
 
         if (level.isClientSide) return;
 
-        if (stats.isStarted() && (miningAtStartOfTick || isMining()) && stats.updateUptimeTicks(level) &&
-                stats.getUptimeTicks() % SharedConstants.TICKS_PER_SECOND == 0) kBE.setChanged();
+        if (stats.isStarted()) {
+            stats.updateUptime(miningAtStartOfTick || isMining());
+            level.blockEntityChanged(kBE.getBlockPos());
+        }
 
         if ((process == null && !tryInitProcess()) || !isMining()) return;
 
@@ -115,7 +116,7 @@ public abstract class MiningBehaviour extends ClaimingBehaviour implements IDepo
             var processNBT = process.write(provider, clientPacket);
             if (processNBT != null) nbt.put("process", processNBT);
         }
-        nbt.put("stats", stats.serializeNBT(provider));
+        nbt.put("stats", stats.serializeNBT(provider, clientPacket));
     }
 
     @Override
@@ -125,7 +126,7 @@ public abstract class MiningBehaviour extends ClaimingBehaviour implements IDepo
         pendingProcessTag = null;
         if (nbt.contains("process")) pendingProcessTag = new Tuple<>(nbt.getCompound("process"), clientPacket);
 
-        if (nbt.contains("stats")) stats.deserializeNBT(provider, nbt.getCompound("stats"));
+        if (nbt.contains("stats")) stats.deserializeNBT(provider, nbt.getCompound("stats"), clientPacket);
     }
 
     @Override

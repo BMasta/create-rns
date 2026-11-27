@@ -64,7 +64,7 @@ public class MinerBearingBlockEntity extends MechanicalBearingBlockEntity
 
         running = true;
         angle = 0;
-        miningBehaviour.stats.start(level);
+        miningBehaviour.stats.start();
         sendData();
         updateGeneratedRotation();
 

@@ -13,7 +13,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -36,7 +35,7 @@ public class CompactMinerStatusDisplaySource extends SingleLineDisplaySource {
                 ServerConfig.INFINITE_DEPOSITS.getAsBoolean() && style.hideWhenDepositsInfinite) return status;
 
         return status.append(" (")
-                .append(getAdditionalMessage(level, bearing.miningBehaviour, style))
+                .append(getAdditionalMessage(bearing.miningBehaviour, style))
                 .append(")");
     }
 
@@ -65,15 +64,13 @@ public class CompactMinerStatusDisplaySource extends SingleLineDisplaySource {
                 .titled(CreateRNS.translatable("display_source.compact_miner_status.style")), "style");
     }
 
-    private static MutableComponent getAdditionalMessage(Level level, MiningBehaviour behaviour, Style style) {
+    private static MutableComponent getAdditionalMessage(MiningBehaviour behaviour, Style style) {
         var stats = behaviour.stats;
         return switch (style) {
             case SIMPLE -> Component.empty();
             case UPTIME -> CreateRNS.translatable(
                     "display_source.compact_miner_status.message.uptime",
-                    MinerDisplaySourceFormatter.formattedPercentage(
-                            stats.getUptimeTicks(), stats.getElapsedTicks(level),
-                            MinerDisplaySourceFormatter.NOT_COMPUTED));
+                    MinerDisplaySourceFormatter.formatPercentage(stats.getUptime()));
             case MINED -> CreateRNS.translatable(
                     "display_source.compact_miner_status.message.mined",
                     MinerDisplaySourceFormatter.formatCount(stats.minedResources));
