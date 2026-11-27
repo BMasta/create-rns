@@ -486,18 +486,18 @@ public class RNSDeposits {
                 .yield(y -> t1.apply(y)
                         .catalyst(CATA_FAINT_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_FAINT_RESONANCE))
+                        .emiSlotColor(COLOR_FAINT_RESONANCE))
                 .yield(y -> y
                         .item(CreateRNS.ID + ":resonant_amethyst")
                         .chance(CHANCE_EXTREMELY_LOW)
                         .catalyst(CATA_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_RESONANCE))
+                        .emiSlotColor(COLOR_RESONANCE))
                 // T2
                 .yield(y -> t2.apply(y)
                         .catalyst(CATA_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_RESONANCE));
+                        .emiSlotColor(COLOR_RESONANCE));
     }
 
     private static UnaryOperator<MiningRecipeBuilder> baseNetherYields(
@@ -521,19 +521,19 @@ public class RNSDeposits {
                 .yield(y -> t1.apply(y)
                         .catalyst(CATA_FAINT_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_FAINT_RESONANCE))
+                        .emiSlotColor(COLOR_FAINT_RESONANCE))
                 .yield(y -> y
                         .item(List.of(CreateRNS.ID + ":resonant_amethyst"))
                         .chance(CHANCE_EXTREMELY_LOW)
                         .catalyst(CATA_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_RESONANCE))
+                        .emiSlotColor(COLOR_RESONANCE))
 
                 // T2
                 .yield(y -> t2.apply(y)
                         .catalyst(CATA_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_RESONANCE));
+                        .emiSlotColor(COLOR_RESONANCE));
     }
 
     private static UnaryOperator<MiningRecipeBuilder> baseEndYields(
@@ -553,19 +553,19 @@ public class RNSDeposits {
                 .yield(y -> t1.apply(y)
                         .catalyst(CATA_FAINT_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_FAINT_RESONANCE))
+                        .emiSlotColor(COLOR_FAINT_RESONANCE))
                 .yield(y -> y
                         .item(List.of(CreateRNS.ID + ":resonant_amethyst"))
                         .chance(CHANCE_EXTREMELY_LOW)
                         .catalyst(CATA_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_RESONANCE))
+                        .emiSlotColor(COLOR_RESONANCE))
 
                 // T2
                 .yield(y -> t2.apply(y)
                         .catalyst(CATA_RESONANCE)
                         .catalyst(CATA_OVERCLOCK)
-                        .jeiSlotColor(COLOR_RESONANCE));
+                        .emiSlotColor(COLOR_RESONANCE));
     }
 
     private static Consumer<YieldBuilder> faintShatteringResonanceYield() {
@@ -574,7 +574,7 @@ public class RNSDeposits {
                 .item(List.of("calcite"))
                 .item(List.of(Create.ID + ":limestone"))
                 .catalyst(CATA_FAINT_SHATTERING_RESONANCE)
-                .jeiSlotColor(COLOR_FAINT_SHATTERING_RESONANCE);
+                .emiSlotColor(COLOR_FAINT_SHATTERING_RESONANCE);
     }
 
     private static Consumer<YieldBuilder> shatteringResonanceYield() {
@@ -586,7 +586,7 @@ public class RNSDeposits {
                 .item(List.of(Create.ID + ":ochrum"))
                 .catalyst(CATA_SHATTERING_RESONANCE)
                 .catalyst(CATA_OVERCLOCK)
-                .jeiSlotColor(COLOR_SHATTERING_RESONANCE);
+                .emiSlotColor(COLOR_SHATTERING_RESONANCE);
     }
 
     private static Consumer<YieldBuilder> faintStabilizingResonanceYield() {
@@ -597,7 +597,7 @@ public class RNSDeposits {
                 .item(List.of("emerald"))
                 .catalyst(CATA_FAINT_STABILIZING_RESONANCE)
                 .catalyst(CATA_OVERCLOCK)
-                .jeiSlotColor(COLOR_FAINT_STABILIZING_RESONANCE);
+                .emiSlotColor(COLOR_FAINT_STABILIZING_RESONANCE);
     }
 
     private static Consumer<YieldBuilder> stabilizingResonanceYield() {
@@ -607,7 +607,7 @@ public class RNSDeposits {
                 .item(List.of("diamond"))
                 .catalyst(CATA_STABILIZING_RESONANCE)
                 .catalyst(CATA_OVERCLOCK)
-                .jeiSlotColor(COLOR_STABILIZING_RESONANCE);
+                .emiSlotColor(COLOR_STABILIZING_RESONANCE);
     }
 
     private static UnaryOperator<MiningRecipeBuilder> sharedResonanceYields() {

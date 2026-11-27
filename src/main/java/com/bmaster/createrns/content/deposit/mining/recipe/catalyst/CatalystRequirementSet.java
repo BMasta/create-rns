@@ -4,6 +4,8 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.util.StrictOptionalField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Holder;
@@ -171,10 +173,34 @@ public class CatalystRequirementSet {
     }
 
     public static MutableComponent getDescriptionComponent(Holder<CatalystRequirementSet> holder) {
-        return Component.translatable(langKey(id(holder), "description"));
+        return Component.translatableWithFallback(langKey(id(holder), "description"), "");
     }
 
     private static String langKey(ResourceLocation id, String suffix) {
         return id.getNamespace() + ".catalyst." + id.getPath().replace('/', '.') + "." + suffix;
+    }
+
+    public record CatalystEffects(float chanceMult, double countMult) {
+        public static final CatalystEffects DISABLE = new CatalystEffects(0, 0);
+    }
+
+    public static class PerYieldCatalystEffects {
+        private final Int2ObjectOpenHashMap<CatalystEffects> yieldIdxToEffects = new Int2ObjectOpenHashMap<>();
+
+        public void set(int yieldIdx, CatalystEffects effects) {
+            yieldIdxToEffects.put(yieldIdx, effects);
+        }
+
+        public CatalystEffects get(int yieldIdx) {
+            return yieldIdxToEffects.getOrDefault(yieldIdx, CatalystEffects.DISABLE);
+        }
+
+        public Int2ObjectMap.FastEntrySet<CatalystEffects> entrySet() {
+            return yieldIdxToEffects.int2ObjectEntrySet();
+        }
+
+        public void clear() {
+            yieldIdxToEffects.clear();
+        }
     }
 }

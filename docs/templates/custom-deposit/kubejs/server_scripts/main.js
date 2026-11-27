@@ -4,7 +4,7 @@ const debrisYield = y => y
     .item('minecraft:ancient_debris')
     .catalyst('create_rns:resonance')
     .catalyst('create_rns:overclock')
-    .jeiSlotColor("#8572BF")
+    .emiSlotColor("#8572BF")
 
 ServerEvents.recipes(event => {
   event.recipes.create_rns.mining()
@@ -38,7 +38,8 @@ ServerEvents.recipes(event => {
         .item('minecraft:netherite_scrap')
         .catalyst('create_rns:faint_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor("#968CB3"))
+        // Only needed for the legacy mining recipe style used in EMI.
+        .emiSlotColor("#968CB3"))
     // Using a variable defined at the top.
     .yield(debrisYield)
     .yield(y => y
@@ -46,7 +47,7 @@ ServerEvents.recipes(event => {
         .item('minecraft:basalt')
         .item('minecraft:smooth_basalt')
         .catalyst('create_rns:faint_shattering_resonance')
-        .jeiSlotColor("#B28F8E"))
+        .emiSlotColor("#B28F8E"))
     .yield(y => y
         .chance(0.2)
         .item('create:crimsite')
@@ -55,7 +56,7 @@ ServerEvents.recipes(event => {
         .item('create:ochrum')
         .catalyst('create_rns:shattering_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor("#BF7672"))
+        .emiSlotColor("#BF7672"))
     .yield(y => y
         .chance(0.1)
         .item('minecraft:quartz')
@@ -63,13 +64,13 @@ ServerEvents.recipes(event => {
         .item('minecraft:amethyst_shard')
         .catalyst('create_rns:faint_stabilizing_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor("#8EA9B2"))
+        .emiSlotColor("#8EA9B2"))
     .yield(y => y
         .chance(0.02)
         .item('minecraft:netherite_scrap', 5)
         .item('minecraft:ancient_debris')
         .catalyst('create_rns:stabilizing_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor("#72ACBF"))
+        .emiSlotColor("#72ACBF"))
     .id('mymod:netherite_deposit')
 })

@@ -53,7 +53,7 @@ public class RNSJEI implements IModPlugin {
                 d -> {
                     var categoryRL = DepositResources.miningCategoryId(d.location());
                     return new MiningRecipeCategory(
-                            reg.getJeiHelpers().getGuiHelper(),
+                            reg.getJeiHelpers(),
                             RecipeType.create(categoryRL.getNamespace(), categoryRL.getPath(), MiningRecipe.class));
                 },
                 (o, n) -> o,

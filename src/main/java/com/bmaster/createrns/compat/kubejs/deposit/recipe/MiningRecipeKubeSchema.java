@@ -48,10 +48,10 @@ public class MiningRecipeKubeSchema {
     private static final RecipeKey<RecipeComponentBuilderMap[]> YIELD_ITEMS = YIELD_ITEMS_COMPONENT.key("items");
     private static final RecipeKey<String[]> YIELD_CATALYSTS =
             CATALYSTS_COMPONENT.key("catalysts").optional(new String[0]);
-    private static final RecipeKey<Integer> YIELD_JEI_SLOT_COLOR =
-            NumberComponent.INT.key("jei_slot_color").optional(0);
+    private static final RecipeKey<Integer> YIELD_EMI_SLOT_COLOR =
+            NumberComponent.INT.key("emi_slot_color").optional(0);
     static final RecipeComponentBuilder YIELD_COMPONENT =
-            RecipeComponent.builder(YIELD_ITEMS, YIELD_CHANCE, YIELD_CATALYSTS, YIELD_JEI_SLOT_COLOR);
+            RecipeComponent.builder(YIELD_ITEMS, YIELD_CHANCE, YIELD_CATALYSTS, YIELD_EMI_SLOT_COLOR);
     static final ArrayRecipeComponent<RecipeComponentBuilderMap> YIELDS_COMPONENT = YIELD_COMPONENT.asArray();
 
     static final RecipeKey<String> DEPOSIT_BLOCK = StringComponent.ID.key("deposit_block")
@@ -109,7 +109,7 @@ public class MiningRecipeKubeSchema {
             float chance,
             RecipeComponentBuilderMap[] items,
             String[] catalysts,
-            @Nullable Integer jeiSlotColor
+            @Nullable Integer emiSlotColor
     ) {
         var yield = new RecipeComponentBuilderMap(YIELD_COMPONENT);
         if (chance != 1F)
@@ -117,8 +117,8 @@ public class MiningRecipeKubeSchema {
         yield.put(YIELD_ITEMS, items);
         if (catalysts.length > 0)
             yield.put(YIELD_CATALYSTS, catalysts);
-        if (jeiSlotColor != null)
-            yield.put(YIELD_JEI_SLOT_COLOR, jeiSlotColor);
+        if (emiSlotColor != null)
+            yield.put(YIELD_EMI_SLOT_COLOR, emiSlotColor);
         return yield;
     }
 

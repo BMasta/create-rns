@@ -53,7 +53,7 @@ public class MiningRecipeBuilder {
         // Skip adding an empty yield
         if (builder.items.isEmpty()) return this;
         yields.add(new YieldEntry(builder.chance, List.copyOf(builder.items),
-                List.copyOf(builder.catalysts), builder.jeiSlotColor));
+                List.copyOf(builder.catalysts), builder.emiSlotColor));
         return this;
     }
 

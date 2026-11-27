@@ -17,7 +17,7 @@ public class YieldBuilder {
     public final List<ResourceLocation> catalysts = new ArrayList<>();
 
     public float chance = 1;
-    public int jeiSlotColor = 0;
+    public int emiSlotColor = 0;
 
     public YieldBuilder chance(float chance) {
         if (chance < 0 || chance > 1) throw new IllegalArgumentException("Yield chance must be between 0 and 1");
@@ -113,8 +113,8 @@ public class YieldBuilder {
         return this;
     }
 
-    public YieldBuilder jeiSlotColor(int jeiSlotColor) {
-        this.jeiSlotColor = jeiSlotColor;
+    public YieldBuilder emiSlotColor(int emiSlotColor) {
+        this.emiSlotColor = emiSlotColor;
         return this;
     }
 

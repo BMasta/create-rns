@@ -92,7 +92,7 @@ public class MiningRecipeKubeRecipeGameTest {
         var yield = yields.get(0).getAsJsonObject();
         helper.assertFalse(yield.has("chance"), "Default yield chance should stay omitted");
         helper.assertFalse(yield.has("catalysts"), "Empty catalyst list should stay omitted");
-        helper.assertFalse(yield.has("jei_slot_color"), "Default JEI slot color should stay omitted");
+        helper.assertFalse(yield.has("emi_slot_color"), "Default EMI slot color should stay omitted");
 
         var items = yield.getAsJsonArray("items");
         helper.assertValueEqual(items.size(), 1, "yield item count");
@@ -118,8 +118,8 @@ public class MiningRecipeKubeRecipeGameTest {
 
         recipe.block(VALID_DEPOSIT_BLOCK)
                 .replaceWhenDepleted("air")
-                .yield(yield -> yield.chance(0f).item("diamond").jeiSlotColor(0))
-                .yield(yield -> yield.chance(1f).item("emerald").jeiSlotColor("#000000"));
+                .yield(yield -> yield.chance(0f).item("diamond").emiSlotColor(0))
+                .yield(yield -> yield.chance(1f).item("emerald").emiSlotColor("#000000"));
 
         var json = serialize(recipe);
         helper.assertValueEqual(json.get("replace_when_depleted").getAsString(), "minecraft:air",
@@ -131,10 +131,10 @@ public class MiningRecipeKubeRecipeGameTest {
 
         helper.assertTrue(firstYield.has("chance"), "A zero chance should serialize explicitly");
         CodecHelper.assertFloat(helper.raw(), firstYield.get("chance").getAsFloat(), 0f, "zero chance");
-        helper.assertFalse(firstYield.has("jei_slot_color"), "An explicit zero ARGB slot color should stay omitted");
+        helper.assertFalse(firstYield.has("emi_slot_color"), "An explicit zero ARGB slot color should stay omitted");
 
         helper.assertFalse(secondYield.has("chance"), "A chance of one should stay omitted");
-        helper.assertValueEqual(secondYield.get("jei_slot_color").getAsInt(), (int) 0xFF000000L,
+        helper.assertValueEqual(secondYield.get("emi_slot_color").getAsInt(), (int) 0xFF000000L,
                 "Opaque black string slot color");
     }
 
@@ -299,8 +299,8 @@ public class MiningRecipeKubeRecipeGameTest {
                         .item("#planks", 2)
                         .catalyst("create_rns:alpha")
                         .catalyst("create_rns:beta")
-                        .jeiSlotColor("#123abc"))
-                .yield(yield -> yield.item("emerald").jeiSlotColor(EXPLICIT_SLOT_COLOR));
+                        .emiSlotColor("#123abc"))
+                .yield(yield -> yield.item("emerald").emiSlotColor(EXPLICIT_SLOT_COLOR));
 
         var json = serialize(recipe);
         var yields = json.getAsJsonArray("yields");
@@ -309,7 +309,7 @@ public class MiningRecipeKubeRecipeGameTest {
         var firstYield = yields.get(0).getAsJsonObject();
         helper.assertTrue(firstYield.has("chance"), "Expected explicit chance to serialize");
         CodecHelper.assertFloat(helper.raw(), firstYield.get("chance").getAsFloat(), 0.25f, "serialized yield chance");
-        helper.assertValueEqual(firstYield.get("jei_slot_color").getAsInt(), STRING_SLOT_COLOR,
+        helper.assertValueEqual(firstYield.get("emi_slot_color").getAsInt(), STRING_SLOT_COLOR,
                 "string slot color should serialize as opaque ARGB");
 
         var catalysts = firstYield.getAsJsonArray("catalysts");
@@ -327,7 +327,7 @@ public class MiningRecipeKubeRecipeGameTest {
         helper.assertValueEqual(taggedItem.get("weight").getAsInt(), 2, "tagged item weight");
 
         var secondYield = yields.get(1).getAsJsonObject();
-        helper.assertValueEqual(secondYield.get("jei_slot_color").getAsInt(), EXPLICIT_SLOT_COLOR,
+        helper.assertValueEqual(secondYield.get("emi_slot_color").getAsInt(), EXPLICIT_SLOT_COLOR,
                 "explicit ARGB slot color");
     }
 
@@ -441,14 +441,14 @@ public class MiningRecipeKubeRecipeGameTest {
     }
 
     @RNSKubeJSBuilderTest
-    private static void jeiSlotColorRejectsInvalidStrings(RNSKubeJSBuilderTestContext context) {
+    private static void emiSlotColorRejectsInvalidStrings(RNSKubeJSBuilderTestContext context) {
         var helper = context.helper();
         var recipe = context.miningRecipe("invalid_yield_arguments");
 
-        assertThrows(helper, IllegalArgumentException.class, "JEI slot color must be in the form #rrggbb",
-                () -> recipe.yield(yield -> yield.jeiSlotColor("123456")));
-        assertThrows(helper, IllegalArgumentException.class, "JEI slot color must be in the form #rrggbb",
-                () -> recipe.yield(yield -> yield.jeiSlotColor("#12zzzz")));
+        assertThrows(helper, IllegalArgumentException.class, "EMI slot color must be in the form #rrggbb",
+                () -> recipe.yield(yield -> yield.emiSlotColor("123456")));
+        assertThrows(helper, IllegalArgumentException.class, "EMI slot color must be in the form #rrggbb",
+                () -> recipe.yield(yield -> yield.emiSlotColor("#12zzzz")));
     }
 
     @RNSKubeJSBuilderTest
@@ -456,8 +456,8 @@ public class MiningRecipeKubeRecipeGameTest {
         var helper = context.helper();
         var recipe = context.miningRecipe("failed_yield_callback");
 
-        assertThrows(helper, IllegalArgumentException.class, "JEI slot color must be in the form #rrggbb",
-                () -> recipe.yield(yield -> yield.item("diamond").jeiSlotColor("invalid")));
+        assertThrows(helper, IllegalArgumentException.class, "EMI slot color must be in the form #rrggbb",
+                () -> recipe.yield(yield -> yield.item("diamond").emiSlotColor("invalid")));
 
         recipe.block(VALID_DEPOSIT_BLOCK)
                 .yield(yield -> yield.item("emerald"));

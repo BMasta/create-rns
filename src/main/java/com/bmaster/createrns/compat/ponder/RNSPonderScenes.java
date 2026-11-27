@@ -75,7 +75,6 @@ public class RNSPonderScenes {
         var depositUnderBearing = pos.at(4, 0, 4);
         var depositTopRight = pos.at(2, 0, 6);
         var extraDepositTopRight = pos.at(1, 0, 7);
-        var extra2DepositTopRight = pos.at(0, 0, 8);
         var depositBottomRight = pos.at(2, 0, 2);
         var contraptionRoot = pos.at(4, 2, 4);
         var ironEast = pos.at(3, 2, 4);
@@ -140,12 +139,12 @@ public class RNSPonderScenes {
         miner.showBearing(Direction.NORTH);
         s.idle(10);
 
-        o.showText(50)
+        o.showText(70)
                 .pointAt(vec.blockSurface(bearing, Direction.WEST))
                 .attachKeyFrame()
                 .placeNearTarget()
                 .text("Miner bearings create contraptions used for mining");
-        s.idle(60);
+        s.idle(80);
 
         miner.showContraption(Direction.NORTH);
         s.idle(20);
@@ -218,7 +217,7 @@ public class RNSPonderScenes {
                 .pointAt(nuggetPos)
                 .attachKeyFrame()
                 .placeNearTarget()
-                .text("While some items can be mined without additional attachments...")
+                .text("Some items can be mined without additional requirements...")
                 .colored(PonderPalette.BLUE);
         s.idle(55);
 
@@ -249,7 +248,7 @@ public class RNSPonderScenes {
         o.showControls(vec.blockSurface(bearingNewPos, Direction.WEST), Pointing.LEFT, 10).rightClick();
         s.idle(5);
 
-        minerAfter.mine(rpm, 148);
+        minerAfter.mine(rpm, 428);
         s.idle(35);
 
         var rawIronLink = w.createItemEntity(rawIronPos, Vec3.ZERO, rawIron);
@@ -259,9 +258,22 @@ public class RNSPonderScenes {
                 .pointAt(rawIronPos)
                 .attachKeyFrame()
                 .placeNearTarget()
-                .text("Others require an active catalyst")
+                .text("But you'll need catalysts to get the most out of your miner!")
                 .colored(PonderPalette.GREEN);
-        s.idle(86);
+        s.idle(100);
+
+        o.showText(260)
+                .attachKeyFrame()
+                .independent()
+
+                .text("""
+                        Catalysts are modifiers that can boost mining rates and allow mining additional resources.
+
+                        They can be activated in a number of different ways: attaching special blocks, supplying liquid, etc.
+
+                        Look up the mining recipes in JEI for more details.
+                        """);
+        s.idle(266);
 
         w.modifyEntity(cobbleLink, Entity::discard);
         w.modifyEntity(nuggetLink, Entity::discard);

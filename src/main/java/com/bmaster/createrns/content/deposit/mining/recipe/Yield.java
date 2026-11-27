@@ -1,7 +1,7 @@
 package com.bmaster.createrns.content.deposit.mining.recipe;
 
 import com.bmaster.createrns.CreateRNS;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler.CatalystEffects;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.util.StrictOptionalField;
 import com.bmaster.createrns.util.codec.ItemWithFallbacks;
@@ -22,6 +22,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -33,8 +34,8 @@ public class Yield {
                             .forGetter(y -> y.items),
                     StrictOptionalField.of("catalysts", ResourceLocation.CODEC.listOf())
                             .forGetter(y -> y.crsIds.isEmpty() ? Optional.empty() : Optional.of(y.crsIds)),
-                    StrictOptionalField.of("jei_slot_color", Codec.INT, 0)
-                            .forGetter(y -> y.slotColor))
+                    StrictOptionalField.of("emi_slot_color", Codec.INT, 0)
+                            .forGetter(y -> y.emiSlotColor))
             .apply(i, Yield::new));
 
     public static final Codec<Yield> STREAM_CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -44,13 +45,13 @@ public class Yield {
                             .forGetter(y -> y.items),
                     StrictOptionalField.of("catalysts", ResourceLocation.CODEC.listOf())
                             .forGetter(y -> y.crsIds.isEmpty() ? Optional.empty() : Optional.of(y.crsIds)),
-                    StrictOptionalField.of("jei_slot_color", Codec.INT, 0)
-                            .forGetter(y -> y.slotColor))
+                    StrictOptionalField.of("emi_slot_color", Codec.INT, 0)
+                            .forGetter(y -> y.emiSlotColor))
             .apply(i, Yield::new));
 
     public final float chance;
     public List<WeightedItemStack> items;
-    public final int slotColor;
+    public final int emiSlotColor;
 
     private final List<ResourceLocation> crsIds;
     private List<Holder<CatalystRequirementSet>> crsList = List.of();
@@ -111,6 +112,21 @@ public class Yield {
 
     public List<ResourceLocation> getCRSIds() {
         return crsIds;
+    }
+
+    public CatalystEffects effectsFrom(Set<ResourceLocation> activeCatalysts) {
+        float chanceMult = 1;
+        double countMult = 1;
+        for (var holder : crsList) {
+            var catalyst = holder.value();
+            if (activeCatalysts.contains(CatalystRequirementSet.id(holder))) {
+                chanceMult *= catalyst.chanceMult;
+                countMult *= catalyst.countMult;
+            } else if (!catalyst.optional) {
+                return CatalystRequirementSet.CatalystEffects.DISABLE;
+            }
+        }
+        return new CatalystEffects(chanceMult, countMult);
     }
 
     public List<Holder<CatalystRequirementSet>> getCRSes() {
@@ -182,7 +198,7 @@ public class Yield {
             return (int) Math.min(rounded, MAX_COUNT);
         }
 
-        private ItemStack itemStack(double multiplier) {
+        public ItemStack itemStack(double multiplier) {
             if (item == Items.AIR) return ItemStack.EMPTY;
             int scaledCount = scaledCount(multiplier);
             return scaledCount == 0 ? ItemStack.EMPTY : new ItemStack(item, scaledCount);
@@ -190,10 +206,10 @@ public class Yield {
     }
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    protected Yield(float chance, List<WeightedItemStack> items, Optional<List<ResourceLocation>> crsIds, int slotColor) {
+    protected Yield(float chance, List<WeightedItemStack> items, Optional<List<ResourceLocation>> crsIds, int emiSlotColor) {
         this.chance = chance;
         this.items = items;
         this.crsIds = crsIds.orElseGet(List::of).stream().distinct().toList();
-        this.slotColor = slotColor;
+        this.emiSlotColor = emiSlotColor;
     }
 }

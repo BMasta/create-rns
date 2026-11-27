@@ -14,5 +14,6 @@ ServerEvents.recipes(event => {
     .yield(y => y
       .item('minecraft:raw_iron_block')
       .catalyst('mymod:superheated_overclock')
-      .jeiSlotColor('#BF8A5A'))
+      // Only needed for the legacy mining recipe style used in EMI.
+      .emiSlotColor('#BF8A5A'))
 })

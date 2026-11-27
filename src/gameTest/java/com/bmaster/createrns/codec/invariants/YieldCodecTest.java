@@ -2,7 +2,7 @@ package com.bmaster.createrns.codec.invariants;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler.CatalystEffects;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.LogCapture;
 import net.minecraft.core.RegistryAccess;
@@ -127,7 +127,7 @@ public class YieldCodecTest {
         CodecHelper.assertValueEqual(helper, yield.items.size(), 1, "yield weighted item count");
         CodecHelper.assertValueEqual(helper, yield.getCRSIds().size(), 1, "yield catalyst count");
         CodecHelper.assertValueEqual(helper, yield.getCRSIds().get(0), CreateRNS.asResource("overclock"), "yield catalyst id");
-        CodecHelper.assertValueEqual(helper, yield.slotColor, 0, "yield slot color");
+        CodecHelper.assertValueEqual(helper, yield.emiSlotColor, 0, "yield slot color");
 
         var networkData = Yield.STREAM_CODEC.encodeStart(NbtOps.INSTANCE, yield).result().orElseThrow();
         var restored = Yield.STREAM_CODEC.parse(NbtOps.INSTANCE, networkData).result().orElseThrow();
