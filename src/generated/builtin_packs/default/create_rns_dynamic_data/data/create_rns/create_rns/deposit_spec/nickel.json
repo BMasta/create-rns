@@ -3,7 +3,8 @@
     "#c:raw_materials/nickel",
     "#c:ores/nickel",
     "#c:ingots/nickel",
-    "#c:nuggets/nickel"
+    "#c:nuggets/nickel",
+    "create_rns:nickel_deposit_block"
   ],
   "map_icon_item": "create_rns:nickel_deposit_block",
   "structure": "create_rns:deposit_nickel",

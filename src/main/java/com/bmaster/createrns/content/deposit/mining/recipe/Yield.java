@@ -1,7 +1,7 @@
 package com.bmaster.createrns.content.deposit.mining.recipe;
 
 import com.bmaster.createrns.CreateRNS;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler.CatalystEffects;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.util.codec.ItemWithFallbacks;
 import com.mojang.datafixers.util.Pair;
@@ -26,6 +26,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -38,8 +39,8 @@ public class Yield {
                     RegistryFixedCodec.create(CatalystRequirementSet.REGISTRY_KEY).listOf()
                             .optionalFieldOf("catalysts", List.of())
                             .forGetter(y -> y.crsList),
-                    ExtraCodecs.ARGB_COLOR_CODEC.optionalFieldOf("jei_slot_color", 0)
-                            .forGetter(y -> y.slotColor))
+                    ExtraCodecs.ARGB_COLOR_CODEC.optionalFieldOf("emi_slot_color", 0)
+                            .forGetter(y -> y.emiSlotColor))
             .apply(i, Yield::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Yield> STREAM_CODEC = StreamCodec.composite(
@@ -48,13 +49,13 @@ public class Yield {
             ByteBufCodecs.collection(ArrayList::new,
                     ByteBufCodecs.holderRegistry(CatalystRequirementSet.REGISTRY_KEY)),
             y -> new ArrayList<>(y.crsList),
-            ByteBufCodecs.INT, y -> y.slotColor,
+            ByteBufCodecs.INT, y -> y.emiSlotColor,
             Yield::new
     );
 
     public final float chance;
     public List<WeightedItemStack> items;
-    public final int slotColor;
+    public final int emiSlotColor;
 
     private final List<ResourceLocation> crsIds;
     private final List<Holder<CatalystRequirementSet>> crsList;
@@ -62,7 +63,7 @@ public class Yield {
 
     protected Yield(
             float chance, List<WeightedItemStack> items, List<Holder<CatalystRequirementSet>> crsList,
-            int slotColor
+            int emiSlotColor
     ) {
         this.chance = chance;
         this.items = items;
@@ -76,7 +77,7 @@ public class Yield {
             this.crsIds.add(id);
             this.crsList.add(crs);
         }
-        this.slotColor = slotColor;
+        this.emiSlotColor = emiSlotColor;
     }
 
     public long getTotalWeight() {
@@ -122,6 +123,21 @@ public class Yield {
 
     public List<ResourceLocation> getCRSIds() {
         return crsIds;
+    }
+
+    public CatalystEffects effectsFrom(Set<ResourceLocation> activeCatalysts) {
+        float chanceMult = 1;
+        double countMult = 1;
+        for (var holder : crsList) {
+            var catalyst = holder.value();
+            if (activeCatalysts.contains(CatalystRequirementSet.id(holder))) {
+                chanceMult *= catalyst.chanceMult;
+                countMult *= catalyst.countMult;
+            } else if (!catalyst.optional) {
+                return CatalystRequirementSet.CatalystEffects.DISABLE;
+            }
+        }
+        return new CatalystEffects(chanceMult, countMult);
     }
 
     public List<Holder<CatalystRequirementSet>> getCRSes() {
@@ -187,7 +203,7 @@ public class Yield {
             return (int) Math.min(rounded, Item.ABSOLUTE_MAX_STACK_SIZE);
         }
 
-        private ItemStack itemStack(double multiplier) {
+        public ItemStack itemStack(double multiplier) {
             if (item == Items.AIR) return ItemStack.EMPTY;
             int scaledCount = scaledCount(multiplier);
             return scaledCount == 0 ? ItemStack.EMPTY : new ItemStack(item, scaledCount);

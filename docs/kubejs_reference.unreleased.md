@@ -120,8 +120,10 @@ Depending on the catalyst configuration, the effects of a catalyst can be:
 
 * `id`: id of an existing catalyst such as `create_rns:overclock`.
 
-### `jeiSlotColor('#rrggbb')` / `jeiSlotColor(argb)` (optional)
-Sets the background color shown for this yield in JEI/EMI.
+### `emiSlotColor('#rrggbb')` / `emiSlotColor(argb)` (optional)
+Sets the background color shown for this yield in the mining recipe.
+Only needed for the legacy mining recipe style used in EMI!
+Does nothing when plain JEI is used.
 
 * `'#rrggbb'`: RGB string
 * `argb`: 32-bit ARGB integer (the alpha channel is ignored, but must be specified regardless)

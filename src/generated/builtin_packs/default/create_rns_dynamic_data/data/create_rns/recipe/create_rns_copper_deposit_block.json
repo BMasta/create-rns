@@ -51,7 +51,7 @@
         "create_rns:faint_resonance",
         "create_rns:overclock"
       ],
-      "jei_slot_color": -6910797
+      "emi_slot_color": -6910797
     },
     {
       "chance": 5.0E-4,
@@ -64,7 +64,7 @@
         "create_rns:resonance",
         "create_rns:overclock"
       ],
-      "jei_slot_color": -8031553
+      "emi_slot_color": -8031553
     },
     {
       "chance": 0.005,
@@ -77,7 +77,7 @@
         "create_rns:resonance",
         "create_rns:overclock"
       ],
-      "jei_slot_color": -8031553
+      "emi_slot_color": -8031553
     },
     {
       "items": [
@@ -94,7 +94,7 @@
       "catalysts": [
         "create_rns:faint_shattering_resonance"
       ],
-      "jei_slot_color": -5075058
+      "emi_slot_color": -5075058
     },
     {
       "chance": 0.3,
@@ -116,7 +116,7 @@
         "create_rns:shattering_resonance",
         "create_rns:overclock"
       ],
-      "jei_slot_color": -4229518
+      "emi_slot_color": -4229518
     },
     {
       "chance": 0.15,
@@ -135,7 +135,7 @@
         "create_rns:faint_stabilizing_resonance",
         "create_rns:overclock"
       ],
-      "jei_slot_color": -7427662
+      "emi_slot_color": -7427662
     },
     {
       "chance": 0.06,
@@ -152,7 +152,7 @@
         "create_rns:stabilizing_resonance",
         "create_rns:overclock"
       ],
-      "jei_slot_color": -9261889
+      "emi_slot_color": -9261889
     }
   ]
 }

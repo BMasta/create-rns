@@ -3,7 +3,8 @@
     "#c:raw_materials/copper",
     "#c:ores/copper",
     "#c:ingots/copper",
-    "#c:nuggets/copper"
+    "#c:nuggets/copper",
+    "create_rns:copper_deposit_block"
   ],
   "map_icon_item": "create_rns:copper_deposit_block",
   "structure": "create_rns:deposit_copper",

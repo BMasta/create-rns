@@ -3,7 +3,8 @@
     "#c:raw_materials/uranium",
     "#c:ores/uranium",
     "#c:ingots/uranium",
-    "#c:nuggets/uranium"
+    "#c:nuggets/uranium",
+    "create_rns:uranium_deposit_block"
   ],
   "map_icon_item": "create_rns:uranium_deposit_block",
   "structure": "create_rns:deposit_uranium",

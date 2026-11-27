@@ -9,6 +9,7 @@ import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.util.FlexibleLayoutHelper;
 import com.bmaster.createrns.util.Utils;
+import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.simibubi.create.compat.jei.EmptyBackground;
 import com.simibubi.create.compat.jei.ItemIcon;
@@ -18,9 +19,10 @@ import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
-import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
@@ -34,10 +36,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -55,13 +56,13 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
     private static final AnimatedMiner MINER = new AnimatedMiner();
 
     private static final String SCROLL_GROUP = "miner_yields";
-    private static final int YIELD_COLS = 4;
     private static final int YIELD_ROWS = 5;
 
     private static Info<MiningRecipe> getInfo(RecipeType<RecipeHolder<MiningRecipe>> recipeType) {
         return new Info<>(
                 recipeType, CreateRNS.translatable("jei.title." + recipeType.getUid().getPath()),
-                new EmptyBackground(177, 100),
+                EMI_LOADED ? new EmptyBackground(177, 100)
+                        : new EmptyBackground(CatalystPreviewWidget.RECIPE_WIDTH, CatalystPreviewWidget.RECIPE_HEIGHT),
                 new ItemIcon(() -> new ItemStack(RNSBlocks.MINER_BEARING)),
                 (() -> {
                     var level = Minecraft.getInstance().level;
@@ -75,47 +76,45 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
     protected static IRecipeSlotRichTooltipCallback addStochasticTooltip(MinerOutput output) {
         return (view, tooltip) -> {
             for (var crs : output.crsList) {
-                tooltip.add(CreateRNS.lang()
-                        .translate("jei.catalyst." + ((crs.value().optional) ? "optional" : "required"))
-                        .space()
-                        .add(CatalystRequirementSet.getNameComponent(crs))
-                        .component());
+                var key = crs.value().optional ? "jei.catalyst.optional" : "jei.catalyst.required";
+                tooltip.add(CreateRNS.translatable(key, CatalystRequirementSet.getNameComponent(crs)));
             }
-
-            // No tooltips needed. Item is always mined.
             if (output.chance * output.weightRatio == 1) return;
 
-            var minChanceItem = Utils.fancyChanceArg(output.chance * output.weightRatio).style(ChatFormatting.GOLD);
             tooltip.add(CreateRNS.lang()
-                    .translate("jei.chance", minChanceItem)
-                    .style(ChatFormatting.GRAY).component());
+                    .translate("jei.chance", Utils.fancyChanceArg(output.chance * output.weightRatio))
+                    .style(ChatFormatting.GOLD).component());
         };
     }
 
     final IDrawable SLOT;
 
-    public MiningRecipeCategory(IGuiHelper gui, RecipeType<RecipeHolder<MiningRecipe>> recipeType) {
+    private final IJeiHelpers helpers;
+    // JEI creates the slot builder before the preview widget. Each live widget owns its output callbacks.
+    private final Map<IRecipeSlotView, IRecipeSlotRichTooltipCallback> outputTooltips =
+            new MapMaker().weakKeys().weakValues().makeMap();
+
+    public MiningRecipeCategory(IJeiHelpers helpers, RecipeType<RecipeHolder<MiningRecipe>> recipeType) {
         super(getInfo(recipeType));
-        SLOT = gui.getSlotDrawable();
+        this.helpers = helpers;
+        SLOT = helpers.getGuiHelper().getSlotDrawable();
     }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MiningRecipe recipe, IFocusGroup focuses) {
-        var slotBGs = new Int2ObjectOpenHashMap<TintedDrawable>();
         var conn = Minecraft.getInstance().getConnection();
 
         recipe.initialize((conn != null) ? conn.registryAccess() : RegistryAccess.EMPTY);
 
         // Mined deposit block
-        builder.addSlot(RecipeIngredientRole.INPUT, 33, 7) // Y=5 is level with the top of the yield grid
+        builder.addSlot(RecipeIngredientRole.INPUT, 28, 7) // Y=5 is level with the top of the yield grid
                 .setBackground(SLOT, -1, -1)
                 .addItemStack(new ItemStack(recipe.getDepositBlock().asItem()));
 
-        var slots = recipe.getYields().stream()
-                .flatMap(y -> y.items.stream().map(i -> new MinerOutput(y, i)))
-                .collect(Collectors.toCollection(ArrayList::new));
-
         if (EMI_LOADED) {
+            var slots = recipe.getYields().stream()
+                    .flatMap(y -> y.items.stream().map(i -> new MinerOutput(y, i))).toList();
+            var slotBGs = new Int2ObjectOpenHashMap<TintedDrawable>();
             var layout = new FlexibleLayoutHelper(
                     slots.size(), YIELD_ROWS, 18, 18, 0,
                     FlexibleLayoutHelper.Anchor.CENTER, FlexibleLayoutHelper.Anchor.START);
@@ -130,12 +129,17 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
             return;
         }
 
-        for (var slot : slots) {
-            builder.addSlot(RecipeIngredientRole.OUTPUT)
-                    .setBackground(slotBGs.computeIfAbsent(slot.bgColor, c -> new TintedDrawable(SLOT, c)), -1, -1)
+        for (var yield : recipe.getYields()) {
+            var slot = builder.addSlot(RecipeIngredientRole.OUTPUT)
+                    .setBackground(SLOT, -1, -1)
                     .setSlotName(SCROLL_GROUP)
-                    .addRichTooltipCallback(addStochasticTooltip(slot))
-                    .addItemStack(slot.stack);
+                    .addRichTooltipCallback((view, tooltip) -> {
+                        var callback = outputTooltips.get(view);
+                        if (callback != null) callback.onRichTooltip(view, tooltip);
+                    });
+            for (var outcome : CatalystPreviewWidget.weightsByStack(yield, 1d).keySet()) {
+                slot.addItemStack(outcome.stack());
+            }
         }
     }
 
@@ -146,12 +150,16 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
         List<IRecipeSlotDrawable> scrollSlots = builder.getRecipeSlots().getSlots().stream()
                 .filter(s -> s.getSlotName().filter(SCROLL_GROUP::equals).isPresent())
                 .toList();
-        builder.addScrollGridWidget(scrollSlots, YIELD_COLS, YIELD_ROWS).setPosition(85, 4);
+        if (scrollSlots.isEmpty()) return;
+
+        var widget = new CatalystPreviewWidget(recipe.value().getYields(), scrollSlots, focuses, helpers, outputTooltips);
+        builder.addSlottedWidget(widget, scrollSlots);
+        builder.addInputHandler(widget);
     }
 
     @Override
     public void draw(MiningRecipe r, IRecipeSlotsView rsv, GuiGraphics gui, double mX, double mY) {
-        MINER.draw(gui, 38, 45, r.getDepositBlock(), 13); // 38 X diff between miner and input slot
+        MINER.draw(gui, 33, 50, r.getDepositBlock(), 13);
     }
 
     public static class TintedDrawable implements IDrawable {
@@ -220,7 +228,7 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
             this.itemsInGroup = yield.items.size();
             this.weightRatio = (float) wis.weight / yield.getTotalWeight();
             this.chance = yield.chance;
-            this.bgColor = yield.slotColor;
+            this.bgColor = yield.emiSlotColor;
             this.crsList = yield.getCRSes();
         }
     }

@@ -3,7 +3,8 @@
     "#c:raw_materials/iron",
     "#c:ores/iron",
     "#c:ingots/iron",
-    "#c:nuggets/iron"
+    "#c:nuggets/iron",
+    "create_rns:iron_deposit_block"
   ],
   "map_icon_item": "create_rns:iron_deposit_block",
   "structure": "create_rns:deposit_iron",

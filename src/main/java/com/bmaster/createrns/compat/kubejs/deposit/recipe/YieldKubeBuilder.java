@@ -36,7 +36,7 @@ public class YieldKubeBuilder {
 
     private SourceLine recipeErrorSourceLine = SourceLine.UNKNOWN;
     private float chance = 1;
-    private int jeiSlotColor = 0;
+    private int emiSlotColor = 0;
 
     @Info("Sets the chance for this yield to roll. Must be between 0 and 1.")
     public YieldKubeBuilder chance(Context cx, float chance) {
@@ -117,15 +117,21 @@ public class YieldKubeBuilder {
         return this;
     }
 
-    @Info("Sets the JEI/EMI slot background color for this yield as a 32-bit ARGB integer.")
-    public YieldKubeBuilder jeiSlotColor(int jeiSlotColor) {
-        this.jeiSlotColor = jeiSlotColor;
+    @Info("""
+            Sets the background color shown for this yield in the mining recipe as a 32-bit ARGB integer.
+            Only needed for the legacy mining recipe style used in EMI!
+            """)
+    public YieldKubeBuilder emiSlotColor(int emiSlotColor) {
+        this.emiSlotColor = emiSlotColor;
         return this;
     }
 
-    @Info("Sets the JEI/EMI slot background color for this yield as a #rrggbb string.")
-    public YieldKubeBuilder jeiSlotColor(String jeiSlotColor) {
-        this.jeiSlotColor = parseJeiSlotColor(jeiSlotColor);
+    @Info("""
+            Sets the background color shown for this yield in the mining recipe as a #rrggbb string.
+            Only needed for the legacy mining recipe style used in EMI!
+            """)
+    public YieldKubeBuilder emiSlotColor(String emiSlotColor) {
+        this.emiSlotColor = parseEmiSlotColor(emiSlotColor);
         return this;
     }
 
@@ -152,8 +158,8 @@ public class YieldKubeBuilder {
             yield.add(new CustomObjectRecipeComponent.Value(keys.get(2), 2, List.copyOf(catalysts)));
         }
 
-        if (jeiSlotColor != 0) {
-            yield.add(new CustomObjectRecipeComponent.Value(keys.get(3), 3, jeiSlotColor));
+        if (emiSlotColor != 0) {
+            yield.add(new CustomObjectRecipeComponent.Value(keys.get(3), 3, emiSlotColor));
         }
 
         return List.copyOf(yield);
@@ -191,15 +197,15 @@ public class YieldKubeBuilder {
         return registry.get().getHolder(ResourceKey.create(CatalystRequirementSet.REGISTRY_KEY, id)).isPresent();
     }
 
-    private static int parseJeiSlotColor(String jeiSlotColor) {
-        if (jeiSlotColor.length() != RGB_STRING_LENGTH || jeiSlotColor.charAt(0) != '#')
-            throw new IllegalArgumentException("JEI slot color must be in the form #rrggbb");
+    private static int parseEmiSlotColor(String emiSlotColor) {
+        if (emiSlotColor.length() != RGB_STRING_LENGTH || emiSlotColor.charAt(0) != '#')
+            throw new IllegalArgumentException("EMI slot color must be in the form #rrggbb");
 
-        var rgb = jeiSlotColor.substring(1);
+        var rgb = emiSlotColor.substring(1);
         for (var i = 0; i < rgb.length(); i++) {
             if (Character.digit(rgb.charAt(i), 16) >= 0) continue;
 
-            throw new IllegalArgumentException("JEI slot color must be in the form #rrggbb");
+            throw new IllegalArgumentException("EMI slot color must be in the form #rrggbb");
         }
 
         return (int) (OPAQUE_ARGB_MASK | Long.parseLong(rgb, 16));

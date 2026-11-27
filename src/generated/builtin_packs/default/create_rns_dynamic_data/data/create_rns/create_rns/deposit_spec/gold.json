@@ -3,7 +3,8 @@
     "#c:raw_materials/gold",
     "#c:ores/gold",
     "#c:ingots/gold",
-    "#c:nuggets/gold"
+    "#c:nuggets/gold",
+    "create_rns:gold_deposit_block"
   ],
   "map_icon_item": "create_rns:gold_deposit_block",
   "structure": "create_rns:deposit_gold",

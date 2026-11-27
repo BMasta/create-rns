@@ -3,8 +3,8 @@ package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
 import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.PerYieldCatalystEffects;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -143,23 +143,7 @@ public class CatalystHandler implements INBTSerializable<CompoundTag> {
 
         // Calculate per-yield catalyst effects
         for (int i : enabledYields) {
-            var y = yields.get(i);
-            float chanceMult = 1;
-            double countMult = 1;
-            for (var crsId : y.getCRSIds()) {
-                var crs = crsIdToMapping.get(crsId).crs();
-                if (!currentActiveCRSes.contains(crsId)) {
-                    if (!crs.optional) {
-                        chanceMult = 0;
-                        countMult = 0;
-                        break;
-                    }
-                } else {
-                    chanceMult *= crs.chanceMult;
-                    countMult *= crs.countMult;
-                }
-            }
-            currentEffects.set(i, new CatalystEffects(chanceMult, countMult));
+            currentEffects.set(i, yields.get(i).effectsFrom(currentActiveCRSes));
         }
 
         reservations.update(res);
@@ -227,30 +211,6 @@ public class CatalystHandler implements INBTSerializable<CompoundTag> {
             currentEffects.set(Integer.parseInt(yieldIdx), new CatalystEffects(
                     eTag.getFloat("chance_multiplier"),
                     eTag.getDouble("count_multiplier")));
-        }
-    }
-
-    public record CatalystEffects(float chanceMult, double countMult) {
-        public static final CatalystEffects DISABLE = new CatalystEffects(0, 0);
-    }
-
-    public static class PerYieldCatalystEffects {
-        private final Int2ObjectOpenHashMap<CatalystEffects> yieldIdxToEffects = new Int2ObjectOpenHashMap<>();
-
-        public void set(int yieldIdx, CatalystEffects effects) {
-            yieldIdxToEffects.put(yieldIdx, effects);
-        }
-
-        public CatalystEffects get(int yieldIdx) {
-            return yieldIdxToEffects.getOrDefault(yieldIdx, CatalystEffects.DISABLE);
-        }
-
-        public Int2ObjectMap.FastEntrySet<CatalystEffects> entrySet() {
-            return yieldIdxToEffects.int2ObjectEntrySet();
-        }
-
-        public void clear() {
-            yieldIdxToEffects.clear();
         }
     }
 

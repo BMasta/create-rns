@@ -38,19 +38,20 @@ ServerEvents.recipes(event => {
       .item('minecraft:raw_iron')
       .catalyst('create_rns:faint_resonance')
       .catalyst('create_rns:overclock')
-      .jeiSlotColor('#968CB3'))
+      // Only needed for the legacy mining recipe style used in EMI.
+      .emiSlotColor('#968CB3'))
     .yield(y => y
         .chance(5.0e-4)
         .item('create_rns:resonant_amethyst')
         .catalyst('create_rns:resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor('#8572BF'))
+        .emiSlotColor('#8572BF'))
     .yield(y => y
         .chance(0.005)
         .item('minecraft:raw_iron_block')
         .catalyst('create_rns:resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor('#8572BF'))
+        .emiSlotColor('#8572BF'))
     // Weight defaults to 1 when not specified.
     // Drops tuff with a 60% chance (3/3+1+1), calcite and limestone with a 20% chance (1/3+1+1).
     .yield(y => y
@@ -58,7 +59,7 @@ ServerEvents.recipes(event => {
         .item('minecraft:calcite')
         .item('create:limestone')
         .catalyst('create_rns:faint_shattering_resonance')
-        .jeiSlotColor('#B28F8E'))
+        .emiSlotColor('#B28F8E'))
     .yield(y => y
         .chance(0.3)
         .item('create:crimsite')
@@ -67,7 +68,7 @@ ServerEvents.recipes(event => {
         .item('create:ochrum')
         .catalyst('create_rns:shattering_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor('#BF7672'))
+        .emiSlotColor('#BF7672'))
     .yield(y => y
         .chance(0.15)
         .item('minecraft:lapis_lazuli')
@@ -75,12 +76,12 @@ ServerEvents.recipes(event => {
         .item('minecraft:emerald')
         .catalyst('create_rns:faint_stabilizing_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor('#8EA9B2'))
+        .emiSlotColor('#8EA9B2'))
     .yield(y => y
         .chance(0.06)
         .itemStack('minecraft:redstone', 2, 5) // Stack size 2, weight 5.
         .item('minecraft:diamond')
         .catalyst('create_rns:stabilizing_resonance')
         .catalyst('create_rns:overclock')
-        .jeiSlotColor('#72ACBF'))
+        .emiSlotColor('#72ACBF'))
 })

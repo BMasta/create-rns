@@ -1,5 +1,8 @@
 {
-  "scanner_icon_item": "#c:gems/quartz",
+  "scanner_icon_item": [
+    "#c:gems/quartz",
+    "create_rns:quartz_deposit_block"
+  ],
   "map_icon_item": "create_rns:quartz_deposit_block",
   "structure": "create_rns:deposit_nether_quartz",
   "dimension": "minecraft:the_nether",

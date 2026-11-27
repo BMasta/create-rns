@@ -396,7 +396,7 @@ public final class DepositResources {
             float chance,
             List<WeightedItemStackEntry> items,
             List<ResourceLocation> catalysts,
-            int jeiSlotColor
+            int emiSlotColor
     ) {
         public YieldEntry {
             items = List.copyOf(items);

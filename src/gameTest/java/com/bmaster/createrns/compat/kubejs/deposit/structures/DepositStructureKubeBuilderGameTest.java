@@ -201,7 +201,8 @@ public class DepositStructureKubeBuilderGameTest {
         var structures = structureJson.getAsJsonArray("structures");
 
         assertArrayStrings(helper, depositSpecJson.get("scanner_icon_item"), "inherited scanner icons",
-                "#c:raw_materials/iron", "#c:ores/iron", "#c:ingots/iron", "#c:nuggets/iron");
+                "#c:raw_materials/iron", "#c:ores/iron", "#c:ingots/iron", "#c:nuggets/iron",
+                "create_rns:iron_deposit_block");
         helper.assertValueEqual(depositSpecJson.get("map_icon_item").getAsString(),
                 "create_rns:iron_deposit_block", "inherited map icon");
         helper.assertFalse(depositSpecJson.has("dimension"),

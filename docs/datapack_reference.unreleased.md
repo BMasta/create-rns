@@ -86,10 +86,11 @@ The runtime format is still the same JSON shown below, and datapacks can overrid
       // Every referenced catalyst must exist or the mining recipe is rejected while loading.
       "catalysts": ["create_rns:overclock", "create_rns:faint_resonance"],
       // Optional (default is standard background).
-      // All items that belong to this yield will have this background color in JEI.
+      // Only needed for the legacy mining recipe style used in EMI!
+      // All items that belong to this yield will have this background color in the mining recipe.
       // The number can be obtained by converting an ARGB hex color into a decimal number.
       // Even though the expected value is ARGB, the alpha channel will be ignored.
-      "jei_slot_color": -6910797
+      "emi_slot_color": -6910797
     }
   ]
 }

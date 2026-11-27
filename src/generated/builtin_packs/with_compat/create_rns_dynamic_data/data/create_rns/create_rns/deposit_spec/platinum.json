@@ -3,7 +3,8 @@
     "#c:raw_materials/platinum",
     "#c:ores/platinum",
     "#c:ingots/platinum",
-    "#c:nuggets/platinum"
+    "#c:nuggets/platinum",
+    "create_rns:platinum_deposit_block"
   ],
   "map_icon_item": "create_rns:platinum_deposit_block",
   "structure": "create_rns:deposit_platinum",

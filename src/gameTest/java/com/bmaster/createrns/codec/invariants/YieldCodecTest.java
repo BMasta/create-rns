@@ -2,7 +2,7 @@ package com.bmaster.createrns.codec.invariants;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler.CatalystEffects;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
 import com.bmaster.createrns.util.CodecHelper;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
@@ -130,7 +130,7 @@ public class YieldCodecTest {
         helper.assertValueEqual(yield.items.size(), 1, "yield weighted item count");
         helper.assertValueEqual(yield.getCRSIds().size(), 1, "yield catalyst count");
         helper.assertValueEqual(yield.getCRSIds().getFirst(), CreateRNS.asResource("overclock"), "yield catalyst id");
-        helper.assertValueEqual(yield.slotColor, 0, "yield slot color");
+        helper.assertValueEqual(yield.emiSlotColor, 0, "yield slot color");
 
         var restored = roundTrip(Yield.STREAM_CODEC, yield, helper.getLevel().registryAccess());
         helper.assertValueEqual(restored.items.getFirst().count, 99, "stream codec stack count");

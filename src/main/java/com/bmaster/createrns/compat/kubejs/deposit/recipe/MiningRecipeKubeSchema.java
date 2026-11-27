@@ -48,7 +48,7 @@ public class MiningRecipeKubeSchema {
             new CustomObjectRecipeComponent.Key("chance", CHANCE_COMPONENT, true),
             new CustomObjectRecipeComponent.Key("items", YIELD_ITEMS_COMPONENT),
             new CustomObjectRecipeComponent.Key("catalysts", CATALYSTS_COMPONENT, true),
-            new CustomObjectRecipeComponent.Key("jei_slot_color", NumberComponent.INT, true)
+            new CustomObjectRecipeComponent.Key("emi_slot_color", NumberComponent.INT, true)
     ));
     static final ListRecipeComponent<List<CustomObjectRecipeComponent.Value>> YIELDS_COMPONENT =
             ListRecipeComponent.create(YIELD_COMPONENT, false, false, IntBounds.DEFAULT, Optional.empty());

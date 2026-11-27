@@ -163,8 +163,8 @@ public class DynamicDatapackContent {
                         }
                         yieldJson.add("catalysts", catalysts);
                     }
-                    if (yield.jeiSlotColor() != 0) {
-                        yieldJson.addProperty("jei_slot_color", yield.jeiSlotColor());
+                    if (yield.emiSlotColor() != 0) {
+                        yieldJson.addProperty("emi_slot_color", yield.emiSlotColor());
                     }
 
                     yields.add(yieldJson);

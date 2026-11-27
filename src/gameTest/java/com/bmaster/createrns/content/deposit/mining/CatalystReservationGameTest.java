@@ -3,12 +3,8 @@ package com.bmaster.createrns.content.deposit.mining;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDeposits;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler.CatalystEffects;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservations;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.FluidCatalyst;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.FluidCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.*;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
 import com.bmaster.createrns.util.CodecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -98,7 +94,7 @@ public class CatalystReservationGameTest {
         var reservations = new CatalystReservations();
         var effects = handler.reserve(reservations);
         helper.assertValueEqual(effects.get(0).countMult(), 0.58d, "Duplicate ID applies the multiplier once");
-        helper.assertValueEqual(effects.get(1), CatalystEffects.DISABLE, "Later required water is unavailable");
+        helper.assertValueEqual(effects.get(1), CatalystRequirementSet.CatalystEffects.DISABLE, "Later required water is unavailable");
         helper.assertValueEqual(effects.get(2), effects.get(0), "Later yield reuses the active catalyst");
         helper.assertValueEqual(handler.getCurrentActiveCRSes(), Set.of(ResourceLocation.parse("create_rns_test:water_count")),
                 "Only the earlier optional catalyst is active");
@@ -128,7 +124,7 @@ public class CatalystReservationGameTest {
         var handler = new CatalystHandler(recipe, Set.of(new FluidCatalyst(tank)));
         var reservations = new CatalystReservations();
         var effects = handler.reserve(reservations);
-        helper.assertValueEqual(effects.get(0), CatalystEffects.DISABLE, "Missing required lava disables the first yield");
+        helper.assertValueEqual(effects.get(0), CatalystRequirementSet.CatalystEffects.DISABLE, "Missing required lava disables the first yield");
         helper.assertValueEqual(effects.get(1), new CatalystEffects(1f, 0.58d),
                 "Both units of water remain available for the second yield");
         helper.assertValueEqual(tank.getFluidAmount(), 2, "Failed and successful reservations leave the tank intact");
