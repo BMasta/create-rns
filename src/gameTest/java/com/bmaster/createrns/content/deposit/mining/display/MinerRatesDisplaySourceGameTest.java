@@ -95,7 +95,8 @@ public class MinerRatesDisplaySourceGameTest {
         helper.runAtTickTime(assertionTick, () -> {
             var stats = miner.behavior().stats;
             stats.minedItems.addTo(Items.COBBLESTONE, ACTUAL_MINED_ITEMS);
-            long elapsedTicks = stats.getElapsedTicks(helper.getLevel());
+            var saved = stats.serializeNBT(false);
+            long elapsedTicks = saved.getLong("uptime_ticks") + saved.getLong("idle_ticks");
             helper.assertTrue(elapsedTicks > 0, "Actual rates should have a positive measurement period");
 
             double elapsedHours = elapsedTicks

@@ -3,6 +3,7 @@ package com.bmaster.createrns.util;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.IHaveAdaptiveGoggleInformation.Context;
 import com.bmaster.createrns.content.deposit.mining.IMinerHolderBE;
+import com.bmaster.createrns.content.deposit.mining.MiningProcess;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.simibubi.create.content.kinetics.base.IRotate;
@@ -12,14 +13,23 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.lang.ref.WeakReference;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class GoggleTooltipModifiers {
+    private static final int TICKS_PER_RATES_UPDATE = 20;
+    private static long lastRatesUpdateTime = 0;
+    private static @Nullable WeakReference<MiningProcess> ratesOwningProcess = null;
+    private static @Nullable LinkedHashMap<Item, Float> cachedRates = null;
+
     public static boolean addUsesToGoggleTooltip(Context c, List<Component> tooltip) {
         if (ServerConfig.INFINITE_DEPOSITS.get()) return false;
         if (!(c.target() instanceof IMinerHolderBE holder)) return false;
@@ -58,10 +68,20 @@ public class GoggleTooltipModifiers {
     }
 
     public static boolean addRatesToGoggleTooltip(Context c, List<Component> tooltip) {
-        if (!(c.target() instanceof IMinerHolderBE holder)) return false;
+        var be = c.target();
+        if (!(be instanceof IMinerHolderBE holder)) return false;
         var miner = holder.getMiner();
         var process = miner.getProcess();
         if (process == null || !miner.isMining()) return false;
+
+        var time = process.level.getGameTime();
+        var delta = time - lastRatesUpdateTime;
+        if (ratesOwningProcess == null || process != ratesOwningProcess.get() || cachedRates == null ||
+                delta < 0 || delta >= TICKS_PER_RATES_UPDATE) {
+            lastRatesUpdateTime = time;
+            cachedRates = miner.getStats().getEstimatedRates(process, miner.getCurrentProgressIncrement());
+            ratesOwningProcess = new WeakReference<>(process);
+        }
 
         if (c.isFirstSection()) {
             CreateRNS.lang().translate("mining.tooltip.estimated_rates").forGoggles(tooltip);
@@ -70,9 +90,7 @@ public class GoggleTooltipModifiers {
             CreateRNS.lang().space().forGoggles(tooltip);
         }
 
-        var stats = miner.getStats();
-        var rates = stats.getEstimatedRates(process, miner.getCurrentProgressIncrement());
-        for (var e : rates.entrySet()) {
+        for (var e : cachedRates.entrySet()) {
             CreateRNS.lang()
                     .add(e.getKey().getDescription().copy()
                             .append(": ")

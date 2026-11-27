@@ -3,7 +3,6 @@ package com.bmaster.createrns.serialization;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDisplaySources;
 import com.bmaster.createrns.content.deposit.mining.MiningProcess;
-import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
@@ -33,9 +32,7 @@ public class MiningBehaviourSerialization {
     private static final long SYNCHRONIZED_REMAINING_RESOURCES = 12_345;
     private static final long SYNCHRONIZED_MINED_ITEMS = 123;
     private static final long RESTORED_UPTIME = 1_234;
-    private static final long RESTORED_ELAPSED_TICKS = 100;
-    private static final int STATISTICS_ASSERTION_TICK =
-            MiningStats.UPTIME_GRACE_PERIOD_TICKS + (int) RESTORED_ELAPSED_TICKS + 2;
+    private static final long RESTORED_IDLE_TICKS = 100;
     private static final long RESTORED_MINED_RESOURCES = 56;
     private static final long RESTORED_CONSUMED_RESOURCES = 34;
     private static final long RESTORED_REMAINING_RESOURCES = 78;
@@ -165,6 +162,12 @@ public class MiningBehaviourSerialization {
             var clientPacket = new CompoundTag();
             behavior.write(clientPacket, true);
             helper.assertTrue(clientPacket.contains("process"), "Client packet should contain mining process state");
+            var stats = clientPacket.getCompound("stats");
+            helper.assertTrue(stats.contains("uptime_ticks", Tag.TAG_LONG), "Client packet should carry active ticks");
+            helper.assertTrue(stats.contains("idle_ticks", Tag.TAG_LONG), "Client packet should carry idle ticks");
+            helper.assertTrue(stats.contains("grace_ticks_remaining", Tag.TAG_INT)
+                            && stats.getInt("grace_ticks_remaining") > 0,
+                    "Client packet should carry the remaining grace ticks of the newly assembled miner");
             helper.assertTrue(clientPacket.getCompound("claimer").contains(CLAIMED_BLOCKS_VERSION_KEY),
                     "Client packet should contain the claimed-blocks version");
 
@@ -361,7 +364,7 @@ public class MiningBehaviourSerialization {
         });
     }
 
-    @GameTest(template = "empty16x16", timeoutTicks = STATISTICS_ASSERTION_TICK + 5)
+    @GameTest(template = "empty16x16", timeoutTicks = 15)
     public void contraptionMiningStatisticsSerializeAndDisplaySourceIsAssociated(GameTestHelper helper) {
         var miner = createMiner(helper);
         var sources = DisplaySource.getAll(helper.getLevel(), helper.absolutePos(miner.bearingPos()));
@@ -373,24 +376,23 @@ public class MiningBehaviourSerialization {
             helper.assertTrue(miner.isRunning(), "Miner should be assembled");
             helper.assertTrue(miner.behavior().stats.isStarted(),
                     "Assembled miner should start its statistics");
-            CodecHelper.assertValueEqual(helper, miner.behavior().stats.getUptimeTicks(), 0L,
-                    "Assembled miner should ignore uptime during the grace period");
-        });
-
-        helper.runAtTickTime(STATISTICS_ASSERTION_TICK, () -> {
             var behavior = miner.behavior();
-            var level = behavior.getLevel();
+            helper.assertTrue(behavior.stats.getUptime().isEmpty(),
+                    "Assembled miner should ignore uptime during the grace period");
+
             var diskTag = new CompoundTag();
             behavior.write(diskTag, false);
             helper.assertTrue(diskTag.get("stats") instanceof CompoundTag,
                     "Disk data should contain miner statistics");
 
             var stats = diskTag.getCompound("stats");
-            helper.assertTrue(stats.contains("start_time"),
-                    "Assembled miner should record its statistics start time");
-            stats.putLong("start_time", helper.getLevel().getGameTime()
-                    - MiningStats.UPTIME_GRACE_PERIOD_TICKS - RESTORED_ELAPSED_TICKS);
-            stats.putLong("uptime", RESTORED_UPTIME);
+            helper.assertTrue(stats.contains("uptime_ticks", Tag.TAG_LONG), "Disk data should persist the uptime counter");
+            helper.assertTrue(stats.contains("grace_ticks_remaining", Tag.TAG_INT),
+                    "Assembled miner should persist its remaining grace period");
+            helper.assertTrue(stats.contains("idle_ticks", Tag.TAG_LONG), "Disk data should persist the idle counter");
+            stats.putInt("grace_ticks_remaining", 0);
+            stats.putLong("idle_ticks", RESTORED_IDLE_TICKS);
+            stats.putLong("uptime_ticks", RESTORED_UPTIME);
             stats.putLong("mined_resources", RESTORED_MINED_RESOURCES);
             stats.putLong("consumed_resources", RESTORED_CONSUMED_RESOURCES);
             var process = behavior.getProcess();
@@ -405,9 +407,8 @@ public class MiningBehaviourSerialization {
             stats.put("mined_items", minedItems);
             behavior.read(diskTag, false);
 
-            CodecHelper.assertValueEqual(helper, behavior.stats.getElapsedTicks(level), RESTORED_ELAPSED_TICKS,
-                    "restored statistics elapsed time");
-            CodecHelper.assertValueEqual(helper, behavior.stats.getUptimeTicks(), RESTORED_UPTIME, "restored uptime");
+            CodecHelper.assertValueEqual(helper, behavior.stats.getUptime().orElseThrow(),
+                    (double) RESTORED_UPTIME / (RESTORED_UPTIME + RESTORED_IDLE_TICKS), "restored uptime fraction");
             CodecHelper.assertValueEqual(helper, behavior.stats.minedResources, RESTORED_MINED_RESOURCES,
                     "restored mined resources");
             CodecHelper.assertValueEqual(helper, behavior.stats.consumedResources, RESTORED_CONSUMED_RESOURCES,
@@ -417,13 +418,9 @@ public class MiningBehaviourSerialization {
                     "restored remaining resources");
             CodecHelper.assertValueEqual(helper, behavior.stats.minedItems.getLong(Items.COBBLESTONE), RESTORED_MINED_ITEMS,
                     "restored mined item count");
-            CodecHelper.assertValueEqual(helper, behavior.stats.getUptimeTicks(), RESTORED_UPTIME,
-                    "Uptime should remain unchanged while the restored miner is not mining");
 
             miner.bearing().disassemble();
-            CodecHelper.assertValueEqual(helper, behavior.stats.getElapsedTicks(level), 0L,
-                    "statistics elapsed time after disassembly");
-            CodecHelper.assertValueEqual(helper, behavior.stats.getUptimeTicks(), 0L, "uptime after disassembly");
+            helper.assertTrue(behavior.stats.getUptime().isEmpty(), "Uptime should reset after disassembly");
             CodecHelper.assertValueEqual(helper, behavior.stats.minedResources, 0L, "mined resources after disassembly");
             CodecHelper.assertValueEqual(helper, behavior.stats.consumedResources, 0L,
                     "consumed resources after disassembly");
@@ -434,8 +431,8 @@ public class MiningBehaviourSerialization {
             var resetTag = new CompoundTag();
             behavior.write(resetTag, false);
             var resetStats = resetTag.getCompound("stats");
-            helper.assertFalse(resetStats.contains("start_time"),
-                    "Disassembled miner should not retain a statistics start time");
+            CodecHelper.assertValueEqual(helper, resetStats.getInt("grace_ticks_remaining"), -1,
+                    "Disassembled miner should save the inactive statistics state");
             helper.assertTrue(resetStats.getCompound("mined_items").isEmpty(),
                     "Disassembled miner should not serialize mined items");
             helper.succeed();

@@ -3,7 +3,6 @@ package com.bmaster.createrns.content.deposit.mining.display;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDeposits;
 import com.bmaster.createrns.RNSDisplaySources;
-import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MinerSetup;
@@ -33,7 +32,6 @@ import java.util.Set;
 public class FullMinerStatusDisplaySourceGameTest {
     private static final int TEST_RPM = 128;
     private static final long ELAPSED_TICKS = 10;
-    private static final int STATISTICS_ASSERTION_TICK = MiningStats.UPTIME_GRACE_PERIOD_TICKS + (int) ELAPSED_TICKS + 2;
     private static final long UPTIME_TICKS = 8;
     private static final long MINED_RESOURCES = 12;
     private static final long CONSUMED_RESOURCES = 3;
@@ -64,7 +62,7 @@ public class FullMinerStatusDisplaySourceGameTest {
             "Remaining Resources: 0"
     );
 
-    @GameTest(template = "empty16x16", timeoutTicks = STATISTICS_ASSERTION_TICK + 5)
+    @GameTest(template = "empty16x16", timeoutTicks = 15)
     public void fullStatusProvidesSixUnlabeledRowsForFiniteDeposits(GameTestHelper helper) {
         var miner = createMiner(helper);
         var displayLink = attachDisplayLink(helper);
@@ -77,12 +75,11 @@ public class FullMinerStatusDisplaySourceGameTest {
                 "Miner bearing should advertise full status display support");
 
         miner.assemble(TEST_RPM);
-        helper.runAtTickTime(STATISTICS_ASSERTION_TICK, () -> {
-            var level = helper.getLevel();
+        helper.runAtTickTime(2, () -> {
             var statsTag = new CompoundTag();
-            statsTag.putLong("start_time",
-                    level.getGameTime() - MiningStats.UPTIME_GRACE_PERIOD_TICKS - ELAPSED_TICKS);
-            statsTag.putLong("uptime", UPTIME_TICKS);
+            statsTag.putInt("grace_ticks_remaining", 0);
+            statsTag.putLong("idle_ticks", ELAPSED_TICKS - UPTIME_TICKS);
+            statsTag.putLong("uptime_ticks", UPTIME_TICKS);
             statsTag.putLong("mined_resources", MINED_RESOURCES);
             statsTag.putLong("consumed_resources", CONSUMED_RESOURCES);
             var remainingResources = new CompoundTag();
@@ -90,7 +87,7 @@ public class FullMinerStatusDisplaySourceGameTest {
                     BuiltInRegistries.BLOCK.getKey(RNSDeposits.DEPLETED_DEPOSIT.get()).toString(),
                     REMAINING_RESOURCES);
             statsTag.put("remaining_resources", remainingResources);
-            miner.behavior().stats.deserializeNBT(statsTag);
+            miner.behavior().stats.deserializeNBT(statsTag, false);
 
             withInfiniteDeposits(false, () -> assertFullStatus(helper, displayLink, FINITE_RESOURCE_LINES));
             helper.succeed();

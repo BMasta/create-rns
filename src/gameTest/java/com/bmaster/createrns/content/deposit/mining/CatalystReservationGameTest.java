@@ -40,7 +40,8 @@ public class CatalystReservationGameTest {
         var process = new InnerProcess(level, List.of(helper.absolutePos(pos)), recipe, 1, Set.of(new FluidCatalyst(tank)));
         process.advance(1);
 
-        helper.assertTrue(process.collect(new MiningStats()).isEmpty(), "A scaled count of zero produces no items");
+        var stats = new MiningStats();
+        helper.assertTrue(process.collect(stats).isEmpty(), "A scaled count of zero produces no items");
         CodecHelper.assertValueEqual(helper, process.catalystHandler.getCurrentCatalystEffects(0).countMult(), 0.58d,
                 "The water catalyst applied to the roll");
         CodecHelper.assertValueEqual(helper, tank.getFluidAmount(), 1, "An empty mining operation leaves its reserved water available");

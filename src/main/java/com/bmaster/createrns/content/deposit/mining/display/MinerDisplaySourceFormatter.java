@@ -10,8 +10,7 @@ import net.minecraft.util.Mth;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Locale;
-import java.util.Optional;
-import java.util.function.Function;
+import java.util.OptionalDouble;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -21,8 +20,6 @@ final class MinerDisplaySourceFormatter {
     public static final Component INFINITE =
             CreateRNS.translatable("display_source.infinite");
 
-    private static final Function<Integer, Component> PERCENTAGE = p ->
-            CreateRNS.translatable("display_source.percentage", p);
     private static final long THOUSAND = 1_000;
     private static final long MILLION = 1_000_000;
 
@@ -57,13 +54,10 @@ final class MinerDisplaySourceFormatter {
         return CreateRNS.translatable(key, String.format(Locale.ROOT, "%.1f", scaled));
     }
 
-    static Component formattedPercentage(long current, long total, Component dflt) {
-        return percentage(current, total).map(PERCENTAGE).orElse(dflt);
-    }
-
-    static Optional<Integer> percentage(long current, long total) {
-        if (total == 0) return Optional.empty();
-        return Optional.of(Mth.clamp((int) Math.round(current * 100d / total), 0, 100));
+    static Component formatPercentage(OptionalDouble fraction) {
+        if (fraction.isEmpty()) return NOT_COMPUTED;
+        long percent = Math.round(Mth.clamp(fraction.getAsDouble(), 0d, 1d) * 100);
+        return CreateRNS.translatable("display_source.percentage", percent);
     }
 
     private MinerDisplaySourceFormatter() {

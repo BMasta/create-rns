@@ -56,6 +56,43 @@ public class MiningProcessSerialization {
         helper.succeed();
     }
 
+    @GameTest(template = "empty16x16", timeoutTicks = MiningStats.UPTIME_GRACE_PERIOD_TICKS + 5)
+    public void syncedRatesUseActiveAndIdleTicks(GameTestHelper helper) {
+        var serverStats = new MiningStats();
+        var clientStats = new MiningStats();
+        var process = createProcess(helper, serverStats);
+        serverStats.start();
+        for (int i = 0; i < MiningStats.UPTIME_GRACE_PERIOD_TICKS; i++) serverStats.updateUptime(true);
+        clientStats.deserializeNBT(serverStats.serializeNBT(true), true);
+        var fullRate = serverStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE);
+        helper.assertTrue(fullRate != null && fullRate > 0, "Expected an unconditional cobblestone yield");
+
+        helper.runAtTickTime(MiningStats.UPTIME_GRACE_PERIOD_TICKS + 1, () -> {
+            // World time has advanced, but the chunk broadcast precedes the miner tick.
+            clientStats.deserializeNBT(serverStats.serializeNBT(true), true);
+            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE), fullRate,
+                    "A broadcast before the first counted tick should still carry the grace-period estimate");
+            serverStats.updateUptime(true);
+        });
+        helper.runAtTickTime(MiningStats.UPTIME_GRACE_PERIOD_TICKS + 2, () -> {
+            clientStats.deserializeNBT(serverStats.serializeNBT(true), true);
+            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE), fullRate,
+                    "A broadcast before the second tick should report one active tick out of one");
+            // The second elapsed tick was idle. The new sample should reflect real downtime.
+            serverStats.updateUptime(false);
+            var packet = serverStats.serializeNBT(true);
+            CodecHelper.assertValueEqual(helper, serverStats.serializeNBT(false).getLong("uptime_ticks"), 1L,
+                    "Active ticks saved to disk");
+            CodecHelper.assertValueEqual(helper, serverStats.serializeNBT(false).getLong("idle_ticks"), 1L,
+                    "Idle ticks saved to disk");
+            clientStats.deserializeNBT(packet, true);
+            CodecHelper.assertValueEqual(helper, clientStats.getUptime().orElseThrow(), 0.5d, "Uptime on the client");
+            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE), fullRate / 2,
+                    "One active tick out of two elapsed ticks should halve the estimated rate");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty16x16")
     public void miningProcessDiskSerializationPreservesProgress(GameTestHelper helper) {
         var original = createProcess(helper, null);
