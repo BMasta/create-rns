@@ -136,7 +136,7 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
       }
     },
     {
-      // Requires a number of certain blocks to be attached to a miner contraption.
+      // Requires a number of blocks to be attached to a miner contraption.
       "type": "attachment",
       // Can be a block, a list of blocks, or a block tag.
       // Each block must be tagged with create_rns:miner_attachments to work properly.
@@ -147,7 +147,7 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
       "count": 16
     },
     {
-      // Requires a number of certain blocks to be used for the creation of a mine head.
+      // Requires a number of blocks to be used as materials for the mine head.
       // Only relevant for larger mine head sizes that form a multiblock structure.
       "type": "mine_head",
       // Can be a block, a list of blocks, or a block tag.

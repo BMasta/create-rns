@@ -22,8 +22,11 @@ StartupEvents.rnsCatalysts(event => {
     // Consumes 40 mB of lava on every cycle.
     // Can be called multiple times to add more requirements.
     .fluid('minecraft:lava', 40)
-    // Becomes active if 6 netherite blocks are attached to the mining contraption.
+    // Satisfied when at least 6 netherite blocks are attached to the mining contraption.
     // Can be called multiple times to add more requirements.
-    // Referenced blocks are automatically added to #create_rns:miner_attachments.
+    // Referenced blocks or a tag are automatically added to #create_rns:miner_attachments.
     .attachment('minecraft:netherite_block', 6)
+    // Satisfied when at least 5 iron or gold blocks are used as materials for the mine head.
+    // Referenced blocks or a tag are automatically added to #create_rns:mine_head_materials.
+    .mineHeadMaterial(['minecraft:iron_block', 'minecraft:gold_block'], 5)
 })

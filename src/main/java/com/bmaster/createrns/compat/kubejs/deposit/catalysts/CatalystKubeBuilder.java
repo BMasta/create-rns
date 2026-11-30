@@ -3,6 +3,7 @@ package com.bmaster.createrns.compat.kubejs.deposit.catalysts;
 import com.bmaster.createrns.compat.kubejs.util.JSMethod;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeBuilder;
 import com.bmaster.createrns.data.deposit.DepositResources;
+import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Registry;
@@ -17,11 +18,12 @@ import java.util.function.Predicate;
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class CatalystKubeBuilder extends StartupKubeBuilder {
-    private static final int DEFAULT_ATTACHMENT_COUNT = 1;
+    private static final int DEFAULT_BLOCK_COUNT = 1;
 
     private final ResourceLocation id;
     private final Predicate<ResourceLocation> isUnknownCatalyst;
-    private final LinkedHashSet<ResourceLocation> attachmentBlocks = new LinkedHashSet<>();
+    private final LinkedHashSet<ResourceOrTagLocation> attachmentBlocks = new LinkedHashSet<>();
+    private final LinkedHashSet<ResourceOrTagLocation> mineHeadMaterialBlocks = new LinkedHashSet<>();
     private final List<ResourceLocation> representativeItems = new ArrayList<>();
     private final List<ResourceLocation> hideIfPresent = new ArrayList<>();
     private final List<DepositResources.CatalystRequirement> requirements = new ArrayList<>();
@@ -143,18 +145,21 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
     }
 
     @Info("""
-            Adds an attachment requirement.
-            When a list is used, any matching attachment block can contribute towards the required count.
+            Adds a requirement for a block to be attached to a miner contraption.
+            Accepts a block id, a list of block ids, or a block tag.
+            Referenced blocks and tags are automatically added to #create_rns:miner_attachments.
             Can be called multiple times to add more independent requirements.
             """)
     @JSMethod
     public CatalystKubeBuilder attachment(Object blockOrTagIdOrBlockIds) {
-        return attachment(blockOrTagIdOrBlockIds, DEFAULT_ATTACHMENT_COUNT);
+        return attachment(blockOrTagIdOrBlockIds, DEFAULT_BLOCK_COUNT);
     }
 
     @Info("""
-            Adds an attachment requirement.
-            When a list is used, any matching attachment block can contribute towards the required count.
+            Adds a requirement for a number of blocks to be attached to a miner contraption.
+            Accepts a block id, a list of block ids, or a block tag.
+            All matching attachment blocks can contribute towards the required count.
+            Referenced blocks and tags are automatically added to #create_rns:miner_attachments.
             Can be called multiple times to add more independent requirements.
             """)
     @JSMethod
@@ -163,42 +168,47 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
             error("Catalyst attachment count must be positive", true);
             return this;
         }
-        var inputs = switch (blockOrTagIdOrBlockIds) {
-            case String blockId -> List.of(blockId);
-            case Collection<?> ids -> ids;
-            case Object[] ids -> Arrays.asList(ids);
-            //noinspection DataFlowIssue (null is not a valid input, but it's better to handle it with a proper error regardless)
-            case null, default -> null;
-        };
-        if (inputs == null) {
-            error("Attachment must be a block id or list of block ids", true);
-            return this;
-        }
-        if (inputs.isEmpty()) {
-            error("Attachment block id list cannot be empty", true);
-            return this;
-        }
-
-        var attachment = new ArrayList<ResourceLocation>(inputs.size());
-        for (var input : inputs) {
-            if (!(input instanceof String blockId)) {
-                error("Attachment block id lists must contain only strings", true);
-                return this;
-            }
-            if (blockId.isBlank()) {
-                error("Attachment block id cannot be blank", true);
-                return this;
-            }
-            if (blockId.startsWith("#")) {
-                error("Tags are not supported: " + blockId, true);
-                return this;
-            }
-            var parsed = registeredId(blockId, BuiltInRegistries.BLOCK, "block");
-            if (parsed == null) return this;
-            attachment.add(parsed);
-        }
+        var attachment = blockSelector(blockOrTagIdOrBlockIds, "Attachment");
+        if (attachment == null) return this;
         requirements.add(new DepositResources.AttachmentRequirement(attachment, count));
         attachmentBlocks.addAll(attachment);
+        return this;
+    }
+
+    @Info("""
+            Adds a requirement for a block to be used as material for the mine head.
+            Accepts a block id, a list of block ids, or a block tag.
+            Referenced blocks and tags are automatically added to #create_rns:mine_head_materials.
+            Can be called multiple times to add independent requirements.
+            """)
+    @JSMethod
+    public CatalystKubeBuilder mineHeadMaterial(Object blockIdOrBlockIds) {
+        return mineHeadMaterial(blockIdOrBlockIds, DEFAULT_BLOCK_COUNT);
+    }
+
+    @Info("""
+            Adds a requirement for a number of blocks to be used as materials for the mine head.
+            Accepts a block id, a list of block ids, or a block tag.
+            All matching material blocks can contribute towards the required count.
+            Referenced blocks and tags are automatically added to #create_rns:mine_head_materials.
+            Can be called multiple times to add independent requirements.
+            """)
+    @JSMethod
+    public CatalystKubeBuilder mineHeadMaterial(Object blockIdOrBlockIds, int count) {
+        if (count <= 0) {
+            error("Catalyst mine head material count must be positive", true);
+            return this;
+        }
+        var material = blockSelector(blockIdOrBlockIds, "Mine head material");
+        if (material == null) return this;
+        for (var blockId : material) {
+            if (!blockId.isTag() && BuiltInRegistries.BLOCK.get(blockId.id()).defaultBlockState().hasBlockEntity()) {
+                error("Mine head materials cannot have block entities: " + blockId, true);
+                return this;
+            }
+        }
+        requirements.add(new DepositResources.MineHeadMaterialRequirement(material, count));
+        mineHeadMaterialBlocks.addAll(material);
         return this;
     }
 
@@ -229,8 +239,12 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
         }
     }
 
-    public List<ResourceLocation> attachmentBlocks() {
+    public List<ResourceOrTagLocation> attachmentBlocks() {
         return List.copyOf(attachmentBlocks);
+    }
+
+    public List<ResourceOrTagLocation> mineHeadMaterialBlocks() {
+        return List.copyOf(mineHeadMaterialBlocks);
     }
 
     public ResourceLocation id() {
@@ -247,6 +261,52 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
         if (requirements.isEmpty()) {
             error("Catalyst " + id + " must define at least one requirement", true);
         }
+    }
+
+    @Nullable
+    private List<ResourceOrTagLocation> blockSelector(Object value, String requirementName) {
+        if (value instanceof String selector && selector.startsWith("#")) {
+            var tag = ResourceOrTagLocation.tryParse(selector);
+            if (tag == null || tag.getPath().isEmpty()) {
+                error("Invalid block tag: " + selector, true);
+                return null;
+            }
+            return List.of(tag);
+        }
+        var inputs = switch (value) {
+            case String blockId -> List.of(blockId);
+            case Collection<?> ids -> ids;
+            case Object[] ids -> Arrays.asList(ids);
+            //noinspection DataFlowIssue (report null from scripts as a regular builder error)
+            case null, default -> null;
+        };
+        if (inputs == null) {
+            error(requirementName + " must be a block id or list of block ids, or a single block tag", true);
+            return null;
+        }
+        if (inputs.isEmpty()) {
+            error(requirementName + " block id list cannot be empty", true);
+            return null;
+        }
+        var blocks = new ArrayList<ResourceOrTagLocation>(inputs.size());
+        for (var input : inputs) {
+            if (!(input instanceof String blockId)) {
+                error(requirementName + " block id lists must contain only strings", true);
+                return null;
+            }
+            if (blockId.isBlank()) {
+                error(requirementName + " block id cannot be blank", true);
+                return null;
+            }
+            if (blockId.startsWith("#")) {
+                error("Block tags must be supplied as a single string, not inside a block id list: " + blockId, true);
+                return null;
+            }
+            var parsed = registeredId(blockId, BuiltInRegistries.BLOCK, "block");
+            if (parsed == null) return null;
+            blocks.add(ResourceOrTagLocation.ofResource(parsed));
+        }
+        return blocks;
     }
 
     @Nullable
