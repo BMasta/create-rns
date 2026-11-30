@@ -53,10 +53,8 @@ public final class DepositJson {
                 if (material.count() != DEFAULT_BLOCK_COUNT) json.addProperty("count", material.count());
             } else if (requirement instanceof DepositResources.FluidRequirement fluid) {
                 json.addProperty("type", "fluid");
-                var consume = new JsonObject();
-                consume.addProperty("FluidName", fluid.fluidId().toString());
-                consume.addProperty("Amount", fluid.amount());
-                json.add("consume", consume);
+                json.add("fluid", resourceOrArray(fluid.fluids()));
+                json.addProperty("amount", fluid.amount());
             }
             requirements.add(json);
         }

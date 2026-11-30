@@ -2,6 +2,6 @@
   "count_multiplier": 0.58,
   "optional": true,
   "requirements": [
-    { "type": "fluid", "consume": { "FluidName": "minecraft:water", "Amount": 1 } }
+    { "type": "fluid", "fluid": "minecraft:water", "amount": 1 }
   ]
 }

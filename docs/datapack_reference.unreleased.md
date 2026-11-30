@@ -122,11 +122,12 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
   "requirements": [
     {
       "type": "fluid",
-      "consume": {
-        "FluidName": "minecraft:lava",
-        // Will be consumed on every mine operation.
-        "Amount": 40
-      }
+      // Can be a fluid, a list of fluids, or a fluid tag.
+      // Each fluid specified here will count towards the total fluid amount regardless of NBT data.
+      // Fluids are consumed in the order they are specified.
+      "fluid": ["minecraft:lava", "minecraft:water"],
+      // Amount in mB consumed per mining operation.
+      "amount": 40
     },
     {
       // Requires a number of blocks to be attached to a miner contraption.

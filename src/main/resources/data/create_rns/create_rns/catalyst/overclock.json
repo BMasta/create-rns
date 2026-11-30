@@ -4,10 +4,8 @@
   "requirements": [
     {
       "type": "fluid",
-      "consume": {
-        "FluidName": "minecraft:lava",
-        "Amount": 20
-      }
+      "fluid": "minecraft:lava",
+      "amount": 20
     }
   ],
   "display_priority": 1004,

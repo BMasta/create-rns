@@ -394,9 +394,13 @@ public final class DepositResources {
     }
 
     public record FluidRequirement(
-            ResourceLocation fluidId,
+            List<ResourceOrTagLocation> fluids,
             int amount
-    ) implements CatalystRequirement {}
+    ) implements CatalystRequirement {
+        public FluidRequirement {
+            fluids = List.copyOf(fluids);
+        }
+    }
 
     public record LangEntry(String assetNamespace, String key, String value) {}
 

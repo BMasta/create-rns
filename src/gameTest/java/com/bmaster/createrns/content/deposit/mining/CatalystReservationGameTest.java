@@ -51,7 +51,7 @@ public class CatalystReservationGameTest {
     }
 
     @GameTest(template = "empty16x16")
-    public void reservationsDistinguishFluidTagsAndCombineMatchingTanks(GameTestHelper helper) {
+    public void fluidRequirementsCombineNbtVariantsWithoutDoubleReservation(GameTestHelper helper) {
         var plain = new FluidStack(Fluids.WATER, 1);
         var named = plain.copy();
         named.getOrCreateTag().putString("name", "Test water");
@@ -64,12 +64,11 @@ public class CatalystReservationGameTest {
         var catalysts = List.<Catalyst>of(new FluidCatalyst(first), new FluidCatalyst(second), new FluidCatalyst(third));
 
         var reservations = new CatalystReservations();
-        var namedRequirement = new FluidCatalystRequirement(new FluidStack(named, 2));
-        helper.assertTrue(namedRequirement.reserve(catalysts, reservations), "Matching water spans two tanks");
-        helper.assertFalse(new FluidCatalystRequirement(named).reserve(catalysts, reservations),
-                "Plain water cannot pay for another unit of named water");
+        var requirement = new FluidCatalystRequirement(new FluidStack(plain, 2));
+        helper.assertTrue(requirement.reserve(catalysts, reservations), "Water with NBT data is accepted");
+        helper.assertFalse(requirement.reserve(catalysts, reservations), "Previously reserved water cannot be counted again");
         helper.assertTrue(new FluidCatalystRequirement(plain).reserve(catalysts, reservations),
-                "Plain water has its own reservation");
+                "Remaining plain water contributes to the same fluid requirement");
         CodecHelper.assertValueEqual(helper, first.getFluidAmount() + second.getFluidAmount() + third.getFluidAmount(), 3,
                 "Planning leaves all three units in their tanks");
         helper.assertTrue(reservations.consume(catalysts), "Both fluid variants can be consumed together");

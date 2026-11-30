@@ -1,5 +1,5 @@
 {
   "requirements": [
-    { "type": "fluid", "consume": { "FluidName": "minecraft:water", "Amount": 1 } }
+    { "type": "fluid", "fluid": "minecraft:water", "amount": 1 }
   ]
 }

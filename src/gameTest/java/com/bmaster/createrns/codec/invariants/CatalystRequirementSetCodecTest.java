@@ -43,10 +43,8 @@ public class CatalystRequirementSetCodecTest {
                           "requirements": [
                             {
                               "type": "fluid",
-                              "consume": {
-                                "FluidName": "minecraft:lava",
-                                "Amount": 20
-                              }
+                              "fluid": "minecraft:lava",
+                              "amount": 20
                             }
                           ]
                         }
@@ -66,9 +64,9 @@ public class CatalystRequirementSetCodecTest {
 
         var fluidRequirement = CodecHelper.assertInstanceOf(helper, FluidCatalystRequirement.class,
                 requirementSet.requirements.get(0), "parsed catalyst requirement");
-        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluidStack.getFluid(),
+        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluids.get(0).value(),
                 "representative fluid requirement fluid");
-        CodecHelper.assertValueEqual(helper, fluidRequirement.fluidStack.getAmount(), 20,
+        CodecHelper.assertValueEqual(helper, fluidRequirement.amount, 20,
                 "representative fluid requirement amount");
         helper.succeed();
     }
@@ -201,9 +199,9 @@ public class CatalystRequirementSetCodecTest {
 
         var fluidRequirement = CodecHelper.assertInstanceOf(helper, FluidCatalystRequirement.class,
                 overclock.requirements.get(0), "built-in overclock requirement");
-        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluidStack.getFluid(),
+        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluids.get(0).value(),
                 "built-in overclock fluid");
-        CodecHelper.assertValueEqual(helper, fluidRequirement.fluidStack.getAmount(), 20, "built-in overclock fluid amount");
+        CodecHelper.assertValueEqual(helper, fluidRequirement.amount, 20, "built-in overclock fluid amount");
         helper.succeed();
     }
 }
