@@ -1,5 +1,9 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment;
 
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementType;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservations;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -19,7 +23,7 @@ public class AttachmentCatalystRequirement extends CatalystRequirement {
     public static final MapCodec<AttachmentCatalystRequirement> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                     RegistryCodecs.homogeneousList(Registries.BLOCK).fieldOf("attachment")
                                     .forGetter(c -> c.attachment),
-                    Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("count", 1)
+                    Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("count", 1)
                             .forGetter(c -> c.count))
             .apply(i, AttachmentCatalystRequirement::new));
 

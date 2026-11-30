@@ -1,6 +1,7 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment;
 
 import com.bmaster.createrns.RNSTags.RNSBlockTags;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
 import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.world.level.block.Block;

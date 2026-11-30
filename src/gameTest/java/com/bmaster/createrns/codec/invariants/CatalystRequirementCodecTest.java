@@ -2,6 +2,11 @@ package com.bmaster.createrns.codec.invariants;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.*;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialCatalystRequirement;
 import com.bmaster.createrns.util.CodecHelper;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -19,6 +24,98 @@ import java.util.List;
 @GameTestHolder(CreateRNS.ID)
 @PrefixGameTestTemplate(false)
 public class CatalystRequirementCodecTest {
+    @GameTest(template = "empty16x16")
+    public void mineHeadRequirementRoundTripsThroughDispatch(GameTestHelper helper) {
+        var json = """
+                {"type": "mine_head", "material": ["minecraft:iron_block", "minecraft:diamond_block"], "count": 5}
+                """;
+        var ops = CodecHelper.registries(helper);
+        var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC, ops, json,
+                "mine head material requirement");
+        CodecHelper.assertInstanceOf(helper, MineHeadMaterialCatalystRequirement.class, requirement,
+                "Dispatched mine head requirement");
+        CodecHelper.assertSame(helper, CatalystRequirementType.MINE_HEAD, requirement.type(), "Requirement type");
+        var encoded = CatalystRequirement.CODEC.encodeStart(ops, requirement).getOrThrow();
+        helper.assertValueEqual(encoded, CodecHelper.parseJson(json), "Accepted block list and combined count survive encoding");
+        var decoded = CatalystRequirement.CODEC.parse(ops, encoded).getOrThrow();
+        helper.assertValueEqual(CatalystRequirement.CODEC.encodeStart(ops, decoded).getOrThrow(), encoded,
+                "Requirement survives a second codec round trip");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void mineHeadRequirementRejectsNonpositiveCounts(GameTestHelper helper) {
+        for (int count : new int[]{0, -1}) {
+            var result = CodecHelper.parse(CatalystRequirement.CODEC, CodecHelper.registries(helper),
+                    """
+                    {"type": "mine_head", "material": "minecraft:iron_block", "count": %d}
+                    """.formatted(count));
+            helper.assertTrue(result.error().isPresent(), "Material count " + count + " must fail decoding");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void mineHeadRequirementRejectsUnknownBlocksAndMissingMaterial(GameTestHelper helper) {
+        for (var json : List.of(
+                """
+                {"type": "mine_head", "material": "create_rns_test:missing_material_block"}
+                """,
+                """
+                {"type": "mine_head"}
+                """,
+                """
+                {"type": "mine_head", "materials": {"minecraft:iron_block": 1}}
+                """)) {
+            var result = CodecHelper.parse(CatalystRequirement.CODEC, CodecHelper.registries(helper), json);
+            helper.assertTrue(result.error().isPresent(), "Invalid material requirement must fail: " + json);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void mineHeadRequirementPreservesTagAndDefaultCount(GameTestHelper helper) {
+        var ops = CodecHelper.registries(helper);
+        for (var material : List.of("minecraft:iron_block", "#minecraft:logs")) {
+            var json = """
+                    {"type": "mine_head", "material": "%s"}
+                    """.formatted(material);
+            var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC, ops, json,
+                    "single block or tag with default count");
+            var encoded = CatalystRequirement.CODEC.encodeStart(ops, requirement).getOrThrow();
+            helper.assertValueEqual(encoded, CodecHelper.parseJson(json),
+                    "Selector is preserved and the default count is omitted");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void attachmentRequirementRejectsNonpositiveCounts(GameTestHelper helper) {
+        for (int count : new int[]{0, -1}) {
+            var result = CodecHelper.parse(CatalystRequirement.CODEC, CodecHelper.registries(helper),
+                    """
+                    {"type": "attachment", "attachment": "minecraft:stone", "count": %d}
+                    """.formatted(count));
+            helper.assertTrue(result.error().isPresent(), "Attachment count " + count + " must fail decoding");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void attachmentRequirementDefaultsToOne(GameTestHelper helper) {
+        var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC, CodecHelper.registries(helper),
+                """
+                {"type": "attachment", "attachment": "minecraft:stone"}
+                """, "attachment requirement with omitted count");
+        var attachment = CodecHelper.assertInstanceOf(helper, AttachmentCatalystRequirement.class,
+                requirement, "attachment requirement");
+        helper.assertValueEqual(attachment.count, 1, "Default attachment count");
+        helper.assertTrue(attachment.isSatisfiedBy(List.of(new AttachmentCatalyst(Blocks.STONE, 1))),
+                "One matching attachment satisfies the default count");
+        helper.assertFalse(attachment.isSatisfiedBy(List.of()), "An attachment is still required");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty16x16")
     public void attachmentRequirementParsesSingleBlock(GameTestHelper helper) {
         var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC,

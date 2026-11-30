@@ -6,7 +6,7 @@ import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestContext;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestHelper;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestRunner;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.FluidCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
 import com.bmaster.createrns.util.CodecHelper;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;

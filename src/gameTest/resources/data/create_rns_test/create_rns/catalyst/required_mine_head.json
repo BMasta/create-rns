@@ -1,0 +1,8 @@
+{
+  "chance_multiplier": 2.0,
+  "count_multiplier": 3.0,
+  "requirements": [
+    {"type": "mine_head", "material": "minecraft:diamond_block", "count": 1},
+    {"type": "mine_head", "material": "minecraft:gold_block", "count": 2}
+  ]
+}

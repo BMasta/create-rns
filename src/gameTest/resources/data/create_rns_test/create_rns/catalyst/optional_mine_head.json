@@ -1,0 +1,7 @@
+{
+  "optional": true,
+  "count_multiplier": 2.0,
+  "requirements": [
+    {"type": "mine_head", "material": ["minecraft:iron_block", "minecraft:gold_block"], "count": 4}
+  ]
+}

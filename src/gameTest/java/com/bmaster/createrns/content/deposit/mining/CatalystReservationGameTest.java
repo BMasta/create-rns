@@ -5,6 +5,8 @@ import com.bmaster.createrns.RNSDeposits;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.*;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
 import com.bmaster.createrns.util.CodecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
