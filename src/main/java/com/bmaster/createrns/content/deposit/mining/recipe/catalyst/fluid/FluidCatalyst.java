@@ -1,5 +1,6 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid;
 
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
 import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraftforge.fluids.capability.IFluidHandler;

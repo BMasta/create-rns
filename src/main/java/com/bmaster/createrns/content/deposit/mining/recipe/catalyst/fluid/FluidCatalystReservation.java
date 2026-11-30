@@ -1,6 +1,8 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid;
 
 import com.bmaster.createrns.CreateRNS;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservation;
 import com.bmaster.createrns.util.FluidAndTag;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;

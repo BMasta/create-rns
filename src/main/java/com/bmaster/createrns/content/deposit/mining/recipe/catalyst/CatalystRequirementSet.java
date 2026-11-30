@@ -118,7 +118,7 @@ public class CatalystRequirementSet {
         this.sound = soundHolder.map(h -> h.isBound() ? h.value() : null).orElse(null);
     }
 
-    /* Returns a list of catalysts that satisfy any requirement in this set */
+    /// Returns a list of catalysts that satisfy any requirement in this set
     public Set<Catalyst> getRelevantCatalysts(Set<Catalyst> catalysts) {
         return catalysts.stream()
                 .filter(c -> {

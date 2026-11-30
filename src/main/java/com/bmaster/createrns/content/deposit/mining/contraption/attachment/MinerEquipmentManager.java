@@ -5,9 +5,10 @@ import com.bmaster.createrns.RNSTags;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlockEntity;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.AttachmentCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.FluidCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialsCatalyst;
 import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -83,6 +84,7 @@ public class MinerEquipmentManager {
         this.mineHeadTipPos = mineHeadPos;
         this.mineHeadSize = mineHeadSize;
 
+        // Add attachment catalysts
         var attachments = AttachmentCatalyst.fromContraption(contraption);
         boolean resonanceActive = false;
         for (var a : attachments) {
@@ -91,8 +93,12 @@ public class MinerEquipmentManager {
         this.isResonanceActive = resonanceActive;
         catalysts.addAll(attachments);
 
+        // Add fluid catalyst
         var fluid = FluidCatalyst.fromContraption(contraption);
         if (fluid != null) catalysts.add(fluid);
 
+        // Add mine head materials catalyst
+        var mineHeadMats = MineHeadMaterialsCatalyst.fromContraption(contraption);
+        if (mineHeadMats != null) catalysts.add(mineHeadMats);
     }
 }

@@ -1,5 +1,9 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid;
 
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementType;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservations;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.MethodsReturnNonnullByDefault;

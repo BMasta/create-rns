@@ -129,12 +129,27 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
       }
     },
     {
+      // Requires a number of certain blocks to be attached to a miner contraption.
       "type": "attachment",
       // Can be a block, a list of blocks, or a block tag.
-      // Each block must  be tagged with create_rns:miner_attachments to work properly.
+      // Each block must be tagged with create_rns:miner_attachments to work properly.
+      // Each block specified here will count towards the total attachment count.
       "attachment": "minecraft:netherite_block",
-      // How many attachment blocks activate this catalyst.
+      // Optional (default 1).
+      // The minimum number of attachment blocks that activates this catalyst.
       "count": 16
+    },
+    {
+      // Requires a number of certain blocks to be used for the creation of a mine head.
+      // Only relevant for larger mine head sizes that form a multiblock structure.
+      "type": "mine_head",
+      // Can be a block, a list of blocks, or a block tag.
+      // Each block must be tagged with create_rns:mine_head_materials to be used as a mine head material.
+      // Each block specified here will count towards the total material count.
+      "material": ["minecraft:iron_block", "minecraft:gold_block"],
+      // Optional (default 1).
+      // The minimum number of material blocks that activates this catalyst.
+      "count": 5
     }
   ]
 }
@@ -163,9 +178,9 @@ See [default deposit specs](../src/generated/builtin_packs/with_compat/create_rn
   "scannable": false,
   // Item/Block to render when this deposit structure is selected in deposit scanner.
   "scanner_icon_item": "your_pack:raw_tin",
-  // ..or
+  // ..or (first item in this tag is picked)
   "scanner_icon_item": "#forge:raw_materials/tin",
-  // ..or (item is resolved in the order the entries are specified)
+  // ..or (first existing item is picked)
   "scanner_icon_item": ["your_pack:raw_tin", "#forge:raw_materials/tin", "your_pack:tin_ore"],
   // Item/block to render on a map for found deposits (if a map mod is installed).
   "map_icon_item": "your_pack:tin_deposit_block",

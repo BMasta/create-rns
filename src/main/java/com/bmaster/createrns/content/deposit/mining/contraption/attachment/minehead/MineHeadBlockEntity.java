@@ -5,10 +5,13 @@ import com.bmaster.createrns.RNSTags.RNSBlockTags;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.FaceAttachedMinerComponentBlock;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -22,12 +25,34 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /// Acts as a multiblock controller for mine head sizes above SMALL
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class MineHeadBlockEntity extends SmartBlockEntity {
+    public static Map<Block, Integer> materialsFromNBT(RegistryAccess access, CompoundTag tag, MineHeadSize size) {
+        if (size == MineHeadSize.SMALL) return Map.of();
+        // Backwards compatibility
+        if (!(tag.get("materials") instanceof ListTag matsTag) ||
+                !(tag.get("replaced_material") instanceof CompoundTag replMatTag)) {
+            return Map.ofEntries(Map.entry(Blocks.IRON_BLOCK, size.materialCount));
+        }
+
+        var blockReg = access.lookupOrThrow(Registries.BLOCK);
+        assert matsTag.size() + 1 == size.materialCount;
+        var mats = new Object2IntOpenHashMap<Block>(size.materialCount);
+        for (var matTag : matsTag) {
+            mats.addTo(NbtUtils.readBlockState(blockReg, (CompoundTag) matTag).getBlock(), 1);
+        }
+        mats.addTo(NbtUtils.readBlockState(blockReg, replMatTag).getBlock(), 1);
+
+        return Map.copyOf(mats);
+    }
+
     public static @Nullable BlockPos findOwnerController(LevelReader level, BlockPos occupiedPos) {
         BlockPos foundPos = null;
         int bestDist = Integer.MAX_VALUE;
@@ -116,7 +141,7 @@ public class MineHeadBlockEntity extends SmartBlockEntity {
             for (var pos : sizes[i].getOccupiedPositions(controllerPos, direction)) {
                 if (pos.equals(tipPos)) continue;
                 // Reject materials that have block entities
-                if (level.getBlockState(pos).is(RNSBlockTags.MINE_HEAD_MATERIALS) || level.getBlockEntity(pos) != null) continue;
+                if (level.getBlockState(pos).is(RNSBlockTags.MINE_HEAD_MATERIALS) && level.getBlockEntity(pos) == null) continue;
                 accepted = false;
                 break;
             }
