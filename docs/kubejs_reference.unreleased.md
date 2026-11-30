@@ -162,12 +162,14 @@ Creates a catalyst definition.
 
 * `catalystId`: catalyst id such as `mymod:superheated_overclock`
 
-### `fluid(fluidId, amount)`
+### `fluid(fluidIdOrTagOrList, amount)`
 Adds a fluid consumption requirement.
-Can be called multiple times to require multiple fluids.
+All matching fluids contribute towards the required amount regardless of components.
+Fluids are consumed in the order they are specified.
+Can be called multiple times to add more independent requirements.
 
-* `fluidId`: fluid id such as `minecraft:lava`
-* `amount`: positive integer amount consumed per mining operation
+* `fluidIdOrTagOrList`: a fluid id, a list of fluid ids, or a fluid tag such as `#mymod:fuels`
+* `amount`: positive integer amount in mB consumed per mining operation
 
 ### `attachment(blockIdOrTagOrList)` / `attachment(blockIdOrTagOrList, count)`
 Adds a requirement for a number of blocks to be attached to a miner contraption.
@@ -183,7 +185,7 @@ Referenced blocks and tags are automatically added to `#create_rns:miner_attachm
 Adds a requirement for a number of blocks to be used as materials for the mine head.
 Only relevant for larger mine head sizes that form a multiblock structure.
 All matching material blocks contribute towards the required count. Blocks attached elsewhere on the contraption do not count.
-Can be called multiple times to add independent requirements.
+Can be called multiple times to add more independent requirements.
 The same material blocks can satisfy more than one requirement.
 Referenced blocks and tags are automatically added to `#create_rns:mine_head_materials`.
 

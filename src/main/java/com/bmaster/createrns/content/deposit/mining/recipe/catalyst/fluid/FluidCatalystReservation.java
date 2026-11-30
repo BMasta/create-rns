@@ -11,22 +11,25 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import java.util.*;
 
 public class FluidCatalystReservation extends CatalystReservation {
-    public static boolean drain(Collection<Catalyst> catalysts, FluidStack stackToDrain, boolean simulate) {
-        // Simulate
-        var fluid = stackToDrain.getFluid();
-        if (fluid == Fluids.EMPTY) return false;
-        var amountToDrain = stackToDrain.getAmount();
+    public static int availableToDrain(Collection<Catalyst> catalysts, FluidStack stackToDrain) {
+        if (stackToDrain.isEmpty()) return 0;
+        int amountToDrain = stackToDrain.getAmount();
         for (var c : catalysts) {
             if (!(c instanceof FluidCatalyst fluidCat)) continue;
             amountToDrain -= fluidCat.tank.drain(stackToDrain.copyWithAmount(amountToDrain), IFluidHandler.FluidAction.SIMULATE)
                     .getAmount();
             if (amountToDrain <= 0) break;
         }
-        if (amountToDrain > 0) return false;
+        return stackToDrain.getAmount() - amountToDrain;
+    }
+
+    public static boolean drain(Collection<Catalyst> catalysts, FluidStack stackToDrain, boolean simulate) {
+        if (stackToDrain.getFluid() == Fluids.EMPTY) return false;
+        if (availableToDrain(catalysts, stackToDrain) < stackToDrain.getAmount()) return false;
         if (simulate) return true;
 
         // Drain
-        amountToDrain = stackToDrain.getAmount();
+        int amountToDrain = stackToDrain.getAmount();
         for (var c : catalysts) {
             if (!(c instanceof FluidCatalyst fluidCat)) continue;
             amountToDrain -= fluidCat.tank.drain(stackToDrain.copyWithAmount(amountToDrain), IFluidHandler.FluidAction.EXECUTE)

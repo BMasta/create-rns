@@ -207,23 +207,21 @@ public class CatalystRequirementCodecTest {
     }
 
     @GameTest(template = "empty16x16")
-    public void fluidRequirementParsesWithFluidStackPayload(GameTestHelper helper) {
+    public void fluidRequirementParsesSingleFluid(GameTestHelper helper) {
         var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC,
                 CodecHelper.registries(helper), """
                         {
                           "type": "fluid",
-                          "consume": {
-                            "id": "minecraft:lava",
-                            "amount": 20
-                          }
+                          "fluid": "minecraft:lava",
+                          "amount": 20
                         }
                         """, "fluid catalyst requirement");
 
         var fluidRequirement = CodecHelper.assertInstanceOf(helper, FluidCatalystRequirement.class, requirement,
                 "parsed catalyst requirement");
-        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluidStack.getFluid(),
+        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluids.get(0).value(),
                 "required catalyst fluid");
-        helper.assertValueEqual(fluidRequirement.fluidStack.getAmount(), 20, "required fluid amount");
+        helper.assertValueEqual(fluidRequirement.amount, 20, "required fluid amount");
 
         var tank = new FluidTank(1000);
         tank.fill(new FluidStack(Fluids.LAVA, 40), IFluidHandler.FluidAction.EXECUTE);
@@ -250,6 +248,55 @@ public class CatalystRequirementCodecTest {
                 "Catalyst usage should fail when the tank contains the wrong fluid");
         helper.assertValueEqual(wrongFluidTank.getFluidAmount(), 40,
                 "Wrong fluid amount after failed catalyst usage");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void fluidSelectorsRoundTrip(GameTestHelper helper) {
+        var ops = CodecHelper.registries(helper);
+        for (var selector : List.of("\"minecraft:water\"", "[\"minecraft:water\", \"minecraft:lava\"]",
+                "\"#create_rns_test:catalyst_fluids\"")) {
+            var json = "{\"type\":\"fluid\",\"fluid\":" + selector + ",\"amount\":100}";
+            var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC, ops, json, "fluid selector");
+            var encoded = CatalystRequirement.CODEC.encodeStart(ops, requirement).getOrThrow();
+            helper.assertValueEqual(encoded, CodecHelper.parseJson(json), "Selector and amount survive encoding");
+            var decoded = CatalystRequirement.CODEC.parse(ops, encoded).getOrThrow();
+            helper.assertValueEqual(CatalystRequirement.CODEC.encodeStart(ops, decoded).getOrThrow(), encoded,
+                    "Selector survives a second round trip");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
+    public void fluidRequirementsRejectInvalidInputs(GameTestHelper helper) {
+        for (var json : List.of(
+                """
+                {"type":"fluid", "fluid":"minecraft:water", "amount":0}
+                """,
+                """
+                {"type":"fluid", "fluid":"minecraft:water", "amount":-1}
+                """,
+                """
+                {"type":"fluid", "fluid":"minecraft:empty", "amount":1}
+                """,
+                """
+                {"type":"fluid", "fluid":["minecraft:water", "minecraft:empty"], "amount":1}
+                """,
+                """
+                {"type":"fluid", "fluid":"create_rns_test:missing_fluid", "amount":1}
+                """,
+                """
+                {"type":"fluid", "fluid":"minecraft:water"}
+                """,
+                """
+                {"type":"fluid", "amount":1}
+                """,
+                """
+                {"type":"fluid", "fluid":["minecraft:water", "#minecraft:water"], "amount":1}
+                """)) {
+            helper.assertTrue(CodecHelper.parse(CatalystRequirement.CODEC, CodecHelper.registries(helper), json)
+                    .error().isPresent(), "Invalid fluid requirement must fail: " + json);
+        }
         helper.succeed();
     }
 }

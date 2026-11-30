@@ -33,6 +33,55 @@ public class CatalystKubeBuilderGameTest {
     }
 
     @RNSKubeJSBuilderTest
+    private static void fluidSelectorsWorkFromJavaScript(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_fluid_selectors");
+        var cx = new ContextFactory().enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "builder", scope, cx.javaToJS(builder, scope));
+        var result = cx.evaluateString(scope, """
+                builder.fluid('water', 10)
+                  .fluid(['water', 'lava'], 100)
+                  .fluid('#create_rns_test:catalyst_fluids', 50);
+                """, "fluid_selectors.js", 1, null);
+        helper.assertTrue(Wrapper.unwrapped(result) == builder, "Fluid selectors support chaining");
+        var generated = context.assembleData();
+        var json = generated.jsonObject(catalystPath(builder.id()));
+        var requirements = json.getAsJsonArray("requirements");
+        helper.assertValueEqual(requirements.size(), 3, "Each call adds an independent requirement");
+        assertFluidRequirement(helper, requirements.get(0).getAsJsonObject(), "minecraft:water", 10);
+        helper.assertValueEqual(requirements.get(1), CodecHelper.parseJson("""
+                {"type":"fluid", "fluid":["minecraft:water", "minecraft:lava"], "amount":100}
+                """), "Fluid list is retained");
+        helper.assertValueEqual(requirements.get(2), CodecHelper.parseJson("""
+                {"type":"fluid", "fluid":"#create_rns_test:catalyst_fluids", "amount":50}
+                """), "Fluid tag is retained");
+        CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),
+                json.toString(), "generated fluid selectors");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/block/miner_attachments")),
+                "Fluid selectors do not add block attachments");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/block/mine_head_materials")),
+                "Fluid selectors do not add mine head materials");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void fluidSelectorsRejectInvalidInputs(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_invalid_fluid_selectors");
+        assertFatalBuilderError(helper, builder, "cannot be empty", () -> builder.fluid(List.of(), 1));
+        assertFatalBuilderError(helper, builder, "must contain only strings", () -> builder.fluid(List.of("water", 1), 1));
+        assertFatalBuilderError(helper, builder, "must be a fluid id", () -> builder.fluid(null, 1));
+        assertFatalBuilderError(helper, builder, "Unknown fluid", () -> builder.fluid(List.of("water", "testmod:missing"), 1));
+        assertFatalBuilderError(helper, builder, "must not be minecraft:empty", () -> builder.fluid(List.of("water", "empty"), 1));
+        assertFatalBuilderError(helper, builder, "not inside a fluid id list",
+                () -> builder.fluid(List.of("water", "#minecraft:lava"), 1));
+        for (var tag : List.of("#", "#minecraft:", "#bad tag")) {
+            assertFatalBuilderError(helper, builder, "Invalid fluid tag", () -> builder.fluid(tag, 1));
+        }
+        helper.assertValueEqual(context.assembleData().size(), 0, "Invalid fluid builder emits no resources");
+    }
+
+    @RNSKubeJSBuilderTest
     private static void blockTagsRemainSelectorsAndBecomeNestedTagMembers(RNSKubeJSBuilderTestContext context) {
         var helper = context.helper();
         var builder = context.catalysts().create("create_rns:test_tag_requirements");
@@ -463,15 +512,14 @@ public class CatalystKubeBuilderGameTest {
             RNSKubeJSBuilderTestHelper helper, JsonObject requirement, String expectedFluidId, int expectedAmount
     ) {
         helper.assertValueEqual(requirement.get("type").getAsString(), "fluid", "fluid requirement type");
-        var consume = requirement.getAsJsonObject("consume");
-        helper.assertValueEqual(consume.get("id").getAsString(), expectedFluidId, "fluid id");
-        helper.assertValueEqual(consume.get("amount").getAsInt(), expectedAmount, "fluid amount");
+        helper.assertValueEqual(requirement.get("fluid").getAsString(), expectedFluidId, "fluid id");
+        helper.assertValueEqual(requirement.get("amount").getAsInt(), expectedAmount, "fluid amount");
 
         var decoded = CodecHelper.assertParses(helper.raw(), FluidCatalystRequirement.MAP_CODEC.codec(),
                 CodecHelper.registries(helper.raw()), requirement.toString(), "generated fluid requirement");
-        helper.assertValueEqual(BuiltInRegistries.FLUID.getKey(decoded.fluidStack.getFluid()),
+        helper.assertValueEqual(BuiltInRegistries.FLUID.getKey(decoded.fluids.get(0).value()),
                 ResourceLocation.parse(expectedFluidId), "decoded fluid id");
-        helper.assertValueEqual(decoded.fluidStack.getAmount(), expectedAmount, "decoded fluid amount");
+        helper.assertValueEqual(decoded.amount, expectedAmount, "decoded fluid amount");
     }
 
     private static ResourceLocation catalystPath(ResourceLocation catalystId) {

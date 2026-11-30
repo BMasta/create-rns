@@ -9,6 +9,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -168,7 +169,7 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
             error("Catalyst attachment count must be positive", true);
             return this;
         }
-        var attachment = blockSelector(blockOrTagIdOrBlockIds, "Attachment");
+        var attachment = resourceSelector(blockOrTagIdOrBlockIds, BuiltInRegistries.BLOCK, "Attachment", "block");
         if (attachment == null) return this;
         requirements.add(new DepositResources.AttachmentRequirement(attachment, count));
         attachmentBlocks.addAll(attachment);
@@ -199,7 +200,7 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
             error("Catalyst mine head material count must be positive", true);
             return this;
         }
-        var material = blockSelector(blockIdOrBlockIds, "Mine head material");
+        var material = resourceSelector(blockIdOrBlockIds, BuiltInRegistries.BLOCK, "Mine head material", "block");
         if (material == null) return this;
         for (var blockId : material) {
             if (!blockId.isTag() && BuiltInRegistries.BLOCK.get(blockId.id()).defaultBlockState().hasBlockEntity()) {
@@ -212,16 +213,28 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
         return this;
     }
 
-    @Info("Adds a fluid consumption requirement. Can be called multiple times to require multiple fluids.")
+    @Info("""
+            Adds a fluid consumption requirement.
+            Accepts a fluid id, a list of fluid ids, or a fluid tag.
+            All matching fluids can contribute towards the required amount regardless of components.
+            Fluids are consumed in the order they are specified.
+            Can be called multiple times to add more independent requirements.
+            """)
     @JSMethod
-    public CatalystKubeBuilder fluid(String fluidId, int amount) {
+    public CatalystKubeBuilder fluid(Object fluidIdOrTagOrList, int amount) {
         if (amount <= 0) {
             error("Catalyst fluid amount must be positive", true);
             return this;
         }
-        var parsed = registeredId(fluidId, BuiltInRegistries.FLUID, "fluid");
-        if (parsed == null) return this;
-        requirements.add(new DepositResources.FluidRequirement(parsed, amount));
+        var fluids = resourceSelector(fluidIdOrTagOrList, BuiltInRegistries.FLUID, "Fluid", "fluid");
+        if (fluids == null) return this;
+        for (var fluid : fluids) {
+            if (!fluid.isTag() && BuiltInRegistries.FLUID.get(fluid.id()) == Fluids.EMPTY) {
+                error("Fluid must not be minecraft:empty", true);
+                return this;
+            }
+        }
+        requirements.add(new DepositResources.FluidRequirement(fluids, amount));
         return this;
     }
 
@@ -264,49 +277,54 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
     }
 
     @Nullable
-    private List<ResourceOrTagLocation> blockSelector(Object value, String requirementName) {
-        if (value instanceof String selector && selector.startsWith("#")) {
-            var tag = ResourceOrTagLocation.tryParse(selector);
-            if (tag == null || tag.getPath().isEmpty()) {
-                error("Invalid block tag: " + selector, true);
-                return null;
+    private List<ResourceOrTagLocation> resourceSelector(Object value, Registry<?> registry,
+                                                        String requirementName, String resourceType) {
+        if (value instanceof String selector) {
+            if (selector.startsWith("#")) {
+                var tag = ResourceOrTagLocation.tryParse(selector);
+                if (tag == null || tag.getPath().isEmpty()) {
+                    error("Invalid " + resourceType + " tag: " + selector, true);
+                    return null;
+                }
+                return List.of(tag);
             }
-            return List.of(tag);
+            var id = registeredId(selector, registry, resourceType);
+            return id == null ? null : List.of(ResourceOrTagLocation.ofResource(id));
         }
         var inputs = switch (value) {
-            case String blockId -> List.of(blockId);
             case Collection<?> ids -> ids;
             case Object[] ids -> Arrays.asList(ids);
             //noinspection DataFlowIssue (report null from scripts as a regular builder error)
             case null, default -> null;
         };
         if (inputs == null) {
-            error(requirementName + " must be a block id or list of block ids, or a single block tag", true);
+            error(requirementName + " must be a " + resourceType + " id or list of " + resourceType +
+                    " ids, or a single " + resourceType + " tag", true);
             return null;
         }
         if (inputs.isEmpty()) {
-            error(requirementName + " block id list cannot be empty", true);
+            error(requirementName + " " + resourceType + " id list cannot be empty", true);
             return null;
         }
-        var blocks = new ArrayList<ResourceOrTagLocation>(inputs.size());
+        var resources = new ArrayList<ResourceOrTagLocation>(inputs.size());
         for (var input : inputs) {
-            if (!(input instanceof String blockId)) {
-                error(requirementName + " block id lists must contain only strings", true);
+            if (!(input instanceof String resourceId)) {
+                error(requirementName + " " + resourceType + " id lists must contain only strings", true);
                 return null;
             }
-            if (blockId.isBlank()) {
-                error(requirementName + " block id cannot be blank", true);
+            if (resourceId.isBlank()) {
+                error(requirementName + " " + resourceType + " id cannot be blank", true);
                 return null;
             }
-            if (blockId.startsWith("#")) {
-                error("Block tags must be supplied as a single string, not inside a block id list: " + blockId, true);
+            if (resourceId.startsWith("#")) {
+                error("Tags must be supplied as a single string, not inside a " + resourceType + " id list: " + resourceId, true);
                 return null;
             }
-            var parsed = registeredId(blockId, BuiltInRegistries.BLOCK, "block");
+            var parsed = registeredId(resourceId, registry, resourceType);
             if (parsed == null) return null;
-            blocks.add(ResourceOrTagLocation.ofResource(parsed));
+            resources.add(ResourceOrTagLocation.ofResource(parsed));
         }
-        return blocks;
+        return resources;
     }
 
     @Nullable

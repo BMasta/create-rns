@@ -2,6 +2,6 @@
   "count_multiplier": 3,
   "optional": true,
   "requirements": [
-    { "type": "fluid", "consume": { "id": "minecraft:lava", "amount": 1 } }
+    { "type": "fluid", "fluid": "minecraft:lava", "amount": 1 }
   ]
 }

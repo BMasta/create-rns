@@ -57,10 +57,8 @@ public final class DepositJson {
                 }
                 case DepositResources.FluidRequirement fluid -> {
                     json.addProperty("type", "fluid");
-                    var consume = new JsonObject();
-                    consume.addProperty("id", fluid.fluidId().toString());
-                    consume.addProperty("amount", fluid.amount());
-                    json.add("consume", consume);
+                    json.add("fluid", resourceOrArray(fluid.fluids()));
+                    json.addProperty("amount", fluid.amount());
                 }
             }
             requirements.add(json);

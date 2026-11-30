@@ -39,10 +39,8 @@ public class CatalystRequirementSetCodecTest {
                           "requirements": [
                             {
                               "type": "fluid",
-                              "consume": {
-                                "id": "minecraft:lava",
-                                "amount": 20
-                              }
+                              "fluid": "minecraft:lava",
+                              "amount": 20
                             }
                           ]
                         }
@@ -63,9 +61,9 @@ public class CatalystRequirementSetCodecTest {
 
         var fluidRequirement = CodecHelper.assertInstanceOf(helper, FluidCatalystRequirement.class,
                 requirementSet.requirements.getFirst(), "parsed catalyst requirement");
-        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluidStack.getFluid(),
+        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluids.get(0).value(),
                 "representative fluid requirement fluid");
-        helper.assertValueEqual(fluidRequirement.fluidStack.getAmount(), 20,
+        helper.assertValueEqual(fluidRequirement.amount, 20,
                 "representative fluid requirement amount");
         helper.succeed();
     }
@@ -139,10 +137,8 @@ public class CatalystRequirementSetCodecTest {
                           "requirements": [
                             {
                               "type": "fluid",
-                              "consume": {
-                                "id": "minecraft:lava",
-                                "amount": 20
-                              }
+                              "fluid": "minecraft:lava",
+                              "amount": 20
                             }
                           ]
                         }
@@ -169,9 +165,9 @@ public class CatalystRequirementSetCodecTest {
 
         var fluidRequirement = CodecHelper.assertInstanceOf(helper, FluidCatalystRequirement.class,
                 overclock.requirements.getFirst(), "built-in overclock requirement");
-        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluidStack.getFluid(),
+        CodecHelper.assertSame(helper, Fluids.LAVA, fluidRequirement.fluids.get(0).value(),
                 "built-in overclock fluid");
-        helper.assertValueEqual(fluidRequirement.fluidStack.getAmount(), 20, "built-in overclock fluid amount");
+        helper.assertValueEqual(fluidRequirement.amount, 20, "built-in overclock fluid amount");
         helper.succeed();
     }
 }
