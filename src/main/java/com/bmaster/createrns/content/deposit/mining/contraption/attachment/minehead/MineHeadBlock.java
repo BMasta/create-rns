@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,7 +53,19 @@ public class MineHeadBlock extends FaceAttachedMinerComponentBlock
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (level.isClientSide || state.is(oldState.getBlock()) || movedByPiston) return;
         if (state.getValue(SIZE) != MineHeadSize.SMALL) return;
-        MineHeadMultiblock.formMultiblock(level, pos, state);
+        MineHeadBlockEntity.formMultiblock(level, pos);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (level.isClientSide || movedByPiston || state.is(newState.getBlock()) ||
+                state.getValue(MineHeadBlock.SIZE) == MineHeadSize.SMALL) {
+            super.onRemove(state, level, pos, newState, movedByPiston);
+            return;
+        }
+
+        MineHeadBlockEntity.breakMultiblock(level, pos, state);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
@@ -72,16 +83,6 @@ public class MineHeadBlock extends FaceAttachedMinerComponentBlock
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         if (state.getValue(SIZE) == MineHeadSize.SMALL) return List.of(new ItemStack(RNSBlocks.MINE_HEAD.get()));
         return List.of();
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide && !movedByPiston && !state.is(newState.getBlock()) &&
-                !newState.is(Blocks.IRON_BLOCK) && !newState.is(RNSBlocks.MINE_HEAD_PART.get())) {
-            // Trigger multiblock removal
-            MineHeadMultiblock.breakMultiblock(level, pos, state);
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

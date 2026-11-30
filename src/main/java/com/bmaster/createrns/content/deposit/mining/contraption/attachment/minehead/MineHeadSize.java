@@ -8,14 +8,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public enum MineHeadSize implements StringRepresentable {
     SMALL(
+            0,
             0,
             0,
             "block/mine_head",
@@ -24,7 +23,9 @@ public enum MineHeadSize implements StringRepresentable {
             0.25f,
             0.8f,
             0.35f),
-    LARGE(1,
+    LARGE(
+            3 * 3,
+            1,
             1,
             "block/mine_head_large",
             2,
@@ -32,7 +33,9 @@ public enum MineHeadSize implements StringRepresentable {
             0.5f,
             1.7f,
             0.2f),
-    HUGE(2,
+    HUGE(
+            (5 * 5 - 4) * 2 + 5,
+            2,
             3,
             "block/mine_head_large",
             3.63f,
@@ -40,6 +43,8 @@ public enum MineHeadSize implements StringRepresentable {
             0.8f,
             3.3f,
             -0.4f);
+
+    public final int materialCount;
 
     public final int claimBonus;
     public final int tipOffset;
@@ -52,9 +57,10 @@ public enum MineHeadSize implements StringRepresentable {
     public final float crossSublevelDetectionOffset;
 
     MineHeadSize(
-            int claimBonus, int tipOffset, String modelPath, float modelScale, float modelOffset,
+            int materialCount, int claimBonus, int tipOffset, String modelPath, float modelScale, float modelOffset,
             float crossSublevelDetectionRadius, float crossSublevelDetectionLength, float crossSublevelDetectionOffset
     ) {
+        this.materialCount = materialCount;
         this.claimBonus = claimBonus;
         this.tipOffset = tipOffset;
         this.model = CreateRNS.asResource(modelPath);
@@ -73,8 +79,8 @@ public enum MineHeadSize implements StringRepresentable {
         return controllerPos.relative(facing, tipOffset);
     }
 
-    public Set<BlockPos> getOccupiedPositions(BlockPos controllerPos, Direction direction) {
-        Set<BlockPos> positions = new HashSet<>();
+    public List<BlockPos> getOccupiedPositions(BlockPos controllerPos, Direction direction) {
+        List<BlockPos> positions = new ArrayList<>();
         Direction u = getUDirection(direction);
         Direction v = getVDirection(direction);
         switch (this) {
@@ -121,7 +127,7 @@ public enum MineHeadSize implements StringRepresentable {
     }
 
     private static void addSquareLayer(
-            Set<BlockPos> positions, BlockPos center, Direction u, Direction v, int radius, boolean addCorners
+            List<BlockPos> positions, BlockPos center, Direction u, Direction v, int radius, boolean addCorners
     ) {
         for (int du = -radius; du <= radius; du++) {
             for (int dv = -radius; dv <= radius; dv++) {

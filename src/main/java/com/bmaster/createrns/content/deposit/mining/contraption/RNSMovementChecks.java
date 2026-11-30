@@ -1,7 +1,7 @@
 package com.bmaster.createrns.content.deposit.mining.contraption;
 
 import com.bmaster.createrns.RNSBlocks;
-import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadMultiblock;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlockEntity;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -34,7 +34,7 @@ public class RNSMovementChecks {
             controllerPos = pos;
             controllerState = state;
         } else if (state.is(RNSBlocks.MINE_HEAD_PART.get())) {
-            controllerPos = MineHeadMultiblock.findOwnerController(level, pos);
+            controllerPos = MineHeadBlockEntity.findOwnerController(level, pos);
             if (controllerPos == null) return BlockMovementChecks.CheckResult.PASS;
             controllerState = level.getBlockState(controllerPos);
             if (!controllerState.is(RNSBlocks.MINE_HEAD.get())) return BlockMovementChecks.CheckResult.PASS;
@@ -43,7 +43,7 @@ public class RNSMovementChecks {
         }
 
         var neighborPos = pos.relative(direction);
-        var occupied = MineHeadMultiblock.getOccupiedPositions(controllerPos, controllerState);
+        var occupied = MineHeadBlockEntity.getOccupiedPositions(controllerPos, controllerState);
         if (!occupied.contains(neighborPos)) return BlockMovementChecks.CheckResult.PASS;
 
         var neighborState = level.getBlockState(neighborPos);
@@ -52,7 +52,7 @@ public class RNSMovementChecks {
         }
 
         if (!neighborState.is(RNSBlocks.MINE_HEAD_PART.get())) return BlockMovementChecks.CheckResult.PASS;
-        var neighborOwner = MineHeadMultiblock.findOwnerController(level, neighborPos);
+        var neighborOwner = MineHeadBlockEntity.findOwnerController(level, neighborPos);
         return BlockMovementChecks.CheckResult.of(controllerPos.equals(neighborOwner));
     }
 
