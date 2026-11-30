@@ -373,14 +373,23 @@ public final class DepositResources {
         }
     }
 
-    public sealed interface CatalystRequirement permits AttachmentRequirement, FluidRequirement {}
+    public sealed interface CatalystRequirement permits AttachmentRequirement, MineHeadMaterialRequirement, FluidRequirement {}
 
     public record AttachmentRequirement(
-            List<ResourceLocation> blockIds,
+            List<ResourceOrTagLocation> blocks,
             int count
     ) implements CatalystRequirement {
         public AttachmentRequirement {
-            blockIds = List.copyOf(blockIds);
+            blocks = List.copyOf(blocks);
+        }
+    }
+
+    public record MineHeadMaterialRequirement(
+            List<ResourceOrTagLocation> blocks,
+            int count
+    ) implements CatalystRequirement {
+        public MineHeadMaterialRequirement {
+            blocks = List.copyOf(blocks);
         }
     }
 

@@ -17,7 +17,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class DepositJson {
-    private static final int DEFAULT_ATTACHMENT_COUNT = 1;
+    private static final int DEFAULT_BLOCK_COUNT = 1;
 
     public static JsonObject catalyst(DepositResources.Catalyst catalyst) {
         var root = new JsonObject();
@@ -45,10 +45,12 @@ public final class DepositJson {
             var json = new JsonObject();
             if (requirement instanceof DepositResources.AttachmentRequirement attachment) {
                 json.addProperty("type", "attachment");
-                var blocks = attachment.blockIds();
-                json.add("attachment", blocks.size() == 1
-                        ? new JsonPrimitive(blocks.get(0).toString()) : resourceArray(blocks));
-                if (attachment.count() != DEFAULT_ATTACHMENT_COUNT) json.addProperty("count", attachment.count());
+                json.add("attachment", resourceOrArray(attachment.blocks()));
+                if (attachment.count() != DEFAULT_BLOCK_COUNT) json.addProperty("count", attachment.count());
+            } else if (requirement instanceof DepositResources.MineHeadMaterialRequirement material) {
+                json.addProperty("type", "mine_head");
+                json.add("material", resourceOrArray(material.blocks()));
+                if (material.count() != DEFAULT_BLOCK_COUNT) json.addProperty("count", material.count());
             } else if (requirement instanceof DepositResources.FluidRequirement fluid) {
                 json.addProperty("type", "fluid");
                 var consume = new JsonObject();

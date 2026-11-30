@@ -50,17 +50,25 @@ public class CatalystsKubeEvent extends StartupKubeEvent {
     }
 
     public void gatherResources(DepositResources resources) {
-        var attachmentBlocks = new LinkedHashSet<ResourceLocation>();
+        var attachmentBlocks = new LinkedHashSet<ResourceOrTagLocation>();
+        var mineHeadMaterialBlocks = new LinkedHashSet<ResourceOrTagLocation>();
         for (var catalyst : created) {
             if (!catalyst.isValid()) continue;
             catalyst.gatherResources(resources);
             attachmentBlocks.addAll(catalyst.attachmentBlocks());
+            mineHeadMaterialBlocks.addAll(catalyst.mineHeadMaterialBlocks());
         }
-        if (attachmentBlocks.isEmpty()) return;
-
-        var entries = attachmentBlocks.stream().sorted(java.util.Comparator.comparing(ResourceLocation::toString))
-                .map(id -> new ResourceOrTagLocation(id, false)).toList();
-        resources.blockTags.add(new DepositResources.BlockTag(RNSBlockTags.MINER_ATTACHMENTS.location(), entries, false));
+        // Requirements may reference the destination tag itself; do not generate recursive tag membership.
+        attachmentBlocks.remove(ResourceOrTagLocation.ofTag(RNSBlockTags.MINER_ATTACHMENTS.location()));
+        mineHeadMaterialBlocks.remove(ResourceOrTagLocation.ofTag(RNSBlockTags.MINE_HEAD_MATERIALS.location()));
+        if (!attachmentBlocks.isEmpty()) {
+            var entries = attachmentBlocks.stream().sorted(Comparator.comparing(ResourceOrTagLocation::encode)).toList();
+            resources.blockTags.add(new DepositResources.BlockTag(RNSBlockTags.MINER_ATTACHMENTS.location(), entries, false));
+        }
+        if (!mineHeadMaterialBlocks.isEmpty()) {
+            var entries = mineHeadMaterialBlocks.stream().sorted(Comparator.comparing(ResourceOrTagLocation::encode)).toList();
+            resources.blockTags.add(new DepositResources.BlockTag(RNSBlockTags.MINE_HEAD_MATERIALS.location(), entries, false));
+        }
     }
 
     private boolean isUnknownCatalyst(ResourceLocation id) {

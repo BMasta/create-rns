@@ -168,13 +168,27 @@ Can be called multiple times to require multiple fluids.
 * `fluidId`: fluid id such as `minecraft:lava`
 * `amount`: positive integer amount consumed per mining operation
 
-### `attachment(blockId, count)` / `attachment(blockId)` / `attachment(blockIdList, count)` / `attachment(blockIdList)`
-Adds an attachment requirement.
-When a list is used, any matching attachment block can contribute towards the required count.
+### `attachment(blockIdOrTagOrList)` / `attachment(blockIdOrTagOrList, count)`
+Adds a requirement for a number of blocks to be attached to a miner contraption.
+All matching attachment blocks contribute towards the required count.
 Can be called multiple times to add more independent requirements.
+The same attachment blocks can satisfy more than one independent requirement.
+Referenced blocks and tags are automatically added to `#create_rns:miner_attachments`.
 
-* `blockId`: single block id such as `create_rns:resonator`
-* `blockIdList`: list of block ids such as `['create_rns:resonator', 'create_rns:shattering_resonator']`
+* `blockIdOrTagOrList`: a block ID, one block tag such as `'#your_pack:resonators'`, or a list of block IDs such as `['create_rns:resonator', 'create_rns:shattering_resonator']`
+* `count`: positive integer (default: `1`)
+
+### `mineHeadMaterial(blockIdOrTagOrList)` / `mineHeadMaterial(blockIdOrTagOrList, count)`
+Adds a requirement for a number of blocks to be used as materials for the mine head.
+Only relevant for larger mine head sizes that form a multiblock structure.
+All matching material blocks contribute towards the required count. Blocks attached elsewhere on the contraption do not count.
+Can be called multiple times to add independent requirements.
+The same material blocks can satisfy more than one requirement.
+Referenced blocks and tags are automatically added to `#create_rns:mine_head_materials`.
+
+***IMPORTANT!*** Block entities cannot be used as materials!
+
+* `blockIdOrTagOrList`: a block ID, one block tag such as `'#forge:storage_blocks/iron'`, or a list of block IDs such as `['minecraft:iron_block', 'minecraft:gold_block']`
 * `count`: positive integer (default: `1`)
 
 ### `displayName(name)` (optional)

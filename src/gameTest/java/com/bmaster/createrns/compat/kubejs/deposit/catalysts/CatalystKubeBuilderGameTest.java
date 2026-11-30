@@ -5,10 +5,14 @@ import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTest;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestContext;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestHelper;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestRunner;
+import com.bmaster.createrns.compat.kubejs.util.KubeSourceLine;
+import com.bmaster.createrns.compat.kubejs.util.StartupErrorTestHelper;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
 import com.bmaster.createrns.util.CodecHelper;
 import com.google.gson.JsonObject;
+import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.Wrapper;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +30,171 @@ public class CatalystKubeBuilderGameTest {
     @GameTest(template = "empty16x16")
     public void catalystBuilderScenarios(GameTestHelper helper) {
         RNSKubeJSBuilderTestRunner.runAll(helper, CatalystKubeBuilderGameTest.class);
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void blockTagsRemainSelectorsAndBecomeNestedTagMembers(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_tag_requirements");
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "builder", scope, Context.javaToJS(cx, builder, scope));
+        cx.evaluateString(scope, """
+                builder.attachment('#minecraft:planks', 2)
+                  .attachment('stone')
+                  .mineHeadMaterial('#logs', 4)
+                  .mineHeadMaterial('diamond_block');
+                """, "material_tags.js", 1, null);
+        context.catalysts().create("create_rns:test_duplicate_tag_requirements")
+                .attachment("#minecraft:planks").mineHeadMaterial("#minecraft:logs");
+        var generated = context.assembleData();
+        var json = generated.jsonObject(catalystPath(builder.id()));
+        var requirements = json.getAsJsonArray("requirements");
+        assertAttachmentRequirement(helper, requirements.get(0).getAsJsonObject(), "#minecraft:planks", 2);
+        helper.assertValueEqual(requirements.get(2), CodecHelper.parseJson("""
+                {"type": "mine_head", "material": "#minecraft:logs", "count": 4}
+                """), "Material tag is retained instead of eagerly expanded");
+        CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),
+                json.toString(), "generated tag-backed requirements");
+        assertArrayStrings(helper, generated.jsonObject(CreateRNS.asResource("tags/blocks/miner_attachments")).get("values"),
+                "Nested attachment tag is deduplicated", "#minecraft:planks", "minecraft:stone");
+        assertArrayStrings(helper, generated.jsonObject(CreateRNS.asResource("tags/blocks/mine_head_materials")).get("values"),
+                "Nested material tag is deduplicated", "#minecraft:logs", "minecraft:diamond_block");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void destinationTagSelectorsDoNotCreateSelfReferences(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_existing_tag_selectors")
+                .attachment("#create_rns:miner_attachments")
+                .mineHeadMaterial("#create_rns:mine_head_materials");
+        var generated = context.assembleData();
+        helper.assertTrue(generated.hasJson(catalystPath(builder.id())), "Existing tag selectors still generate a catalyst");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/blocks/miner_attachments")),
+                "Attachment tag must not contain itself");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/blocks/mine_head_materials")),
+                "Material tag must not contain itself");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void tagsCanBeDefinedByLaterDatapacks(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        context.catalysts().create("create_rns:test_late_tags")
+                .attachment("#testmod:future_attachments")
+                .mineHeadMaterial("#testmod:future_materials");
+        var generated = context.assembleData();
+        helper.assertTrue(context.validationErrors().isEmpty(), "Tag contents cannot be validated before datapacks load");
+        assertArrayStrings(helper, generated.jsonObject(CreateRNS.asResource("tags/blocks/mine_head_materials")).get("values"),
+                "Future tag stays a nested member", "#testmod:future_materials");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void mineHeadMaterialsGenerateRequirementsAndTheirOwnTag(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var id = CreateRNS.asResource("test_material_inputs");
+        context.catalysts().create(id.toString())
+                .mineHeadMaterial("diamond_block")
+                .mineHeadMaterial(List.of("iron_block", "gold_block", "iron_block"), 5)
+                .mineHeadMaterial(new Object[]{"oak_log"}, 2)
+                .fluid("water", 1);
+        context.catalysts().create("create_rns:test_material_inputs_second")
+                .mineHeadMaterial(List.of("gold_block", "copper_block"));
+
+        var generated = context.assembleData();
+        var json = generated.jsonObject(catalystPath(id));
+        var requirements = json.getAsJsonArray("requirements");
+        helper.assertValueEqual(requirements.size(), 4, "Independent requirements retain their order");
+        helper.assertValueEqual(requirements.get(0), CodecHelper.parseJson("""
+                {"type": "mine_head", "material": "minecraft:diamond_block"}
+                """), "Single block and default count");
+        helper.assertValueEqual(requirements.get(1), CodecHelper.parseJson("""
+                {"type": "mine_head", "material": ["minecraft:iron_block", "minecraft:gold_block", "minecraft:iron_block"], "count": 5}
+                """), "Alternative materials with a combined count");
+        helper.assertValueEqual(requirements.get(2), CodecHelper.parseJson("""
+                {"type": "mine_head", "material": "minecraft:oak_log", "count": 2}
+                """), "Single-element arrays serialize as a single block");
+        assertFluidRequirement(helper, requirements.get(3).getAsJsonObject(), "minecraft:water", 1);
+        CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),
+                json.toString(), "generated mine head catalyst");
+
+        var tag = generated.jsonObject(CreateRNS.asResource("tags/blocks/mine_head_materials"));
+        helper.assertFalse(tag.has("replace") && tag.get("replace").getAsBoolean(), "Material tag appends to defaults");
+        assertArrayStrings(helper, tag.get("values"), "Sorted, deduplicated materials from both builders",
+                "minecraft:copper_block", "minecraft:diamond_block", "minecraft:gold_block", "minecraft:iron_block", "minecraft:oak_log");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/blocks/miner_attachments")),
+                "Mine head materials do not become contraption attachments");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void mineHeadMaterialMethodsWorkFromJavaScript(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_js_materials");
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "builder", scope, Context.javaToJS(cx, builder, scope));
+        var result = cx.evaluateString(scope, """
+                builder.mineHeadMaterial('iron_block')
+                  .mineHeadMaterial('diamond_block', 2)
+                  .mineHeadMaterial(['gold_block', 'copper_block'])
+                  .mineHeadMaterial(['iron_block', 'gold_block'], 5)
+                  .attachment('stone');
+                """, "mine_head_materials.js", 1, null);
+        helper.assertTrue(Wrapper.unwrapped(result) == builder, "All JS overloads support chaining");
+        var generated = context.assembleData();
+        var json = generated.jsonObject(catalystPath(builder.id()));
+        helper.assertValueEqual(json.getAsJsonArray("requirements").size(), 5, "All JS requirements were emitted");
+        CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),
+                json.toString(), "mixed material and attachment requirements from JavaScript");
+        assertArrayStrings(helper, generated.jsonObject(CreateRNS.asResource("tags/blocks/miner_attachments")).get("values"),
+                "Only attachment blocks enter the attachment tag", "minecraft:stone");
+        assertArrayStrings(helper, generated.jsonObject(CreateRNS.asResource("tags/blocks/mine_head_materials")).get("values"),
+                "Only material blocks enter the material tag",
+                "minecraft:copper_block", "minecraft:diamond_block", "minecraft:gold_block", "minecraft:iron_block");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void mineHeadMaterialsRejectInvalidInputs(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_invalid_materials");
+        for (int count : new int[]{0, -1}) {
+            assertFatalBuilderError(helper, builder, "must be positive", () -> builder.mineHeadMaterial("iron_block", count));
+        }
+        assertFatalBuilderError(helper, builder, "cannot be blank", () -> builder.mineHeadMaterial(" "));
+        for (var tag : List.of("#", "#minecraft:", "#bad tag")) {
+            assertFatalBuilderError(helper, builder, "Invalid block tag", () -> builder.mineHeadMaterial(tag));
+        }
+        assertFatalBuilderError(helper, builder, "not inside a block id list",
+                () -> builder.mineHeadMaterial(List.of("iron_block", "#forge:storage_blocks/iron")));
+        assertFatalBuilderError(helper, builder, "cannot be empty", () -> builder.mineHeadMaterial(List.of()));
+        assertFatalBuilderError(helper, builder, "must contain only strings", () -> builder.mineHeadMaterial(List.of("iron_block", 1)));
+        assertFatalBuilderError(helper, builder, "must be a block id or list of block ids", () -> builder.mineHeadMaterial(1));
+        assertFatalBuilderError(helper, builder, "must be a block id or list of block ids", () -> builder.mineHeadMaterial(null));
+        assertFatalBuilderError(helper, builder, "Invalid id", () -> builder.mineHeadMaterial("bad id"));
+        assertFatalBuilderError(helper, builder, "Unknown block", () -> builder.mineHeadMaterial("create_rns:missing_material"));
+        assertFatalBuilderError(helper, builder, "cannot have block entities", () -> builder.mineHeadMaterial(List.of("iron_block", "chest")));
+        helper.assertTrue(builder.mineHeadMaterialBlocks().isEmpty(), "Rejected inputs must not add partial material lists");
+        helper.assertValueEqual(context.assembleData().size(), 0, "Invalid material-only builder emits no files or tags");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void invalidMaterialBuilderDoesNotContributeTagEntries(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_rejected_material_source").mineHeadMaterial("gold_block");
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "builder", scope, Context.javaToJS(cx, builder, scope));
+        var errors = StartupErrorTestHelper.capture(() -> cx.evaluateString(scope, """
+                builder
+                  .mineHeadMaterial('iron_block', 0);
+                """, "invalid_material.js", 1, null));
+        helper.assertValueEqual(errors.size(), 1, "One sourced material error");
+        helper.assertValueEqual(errors.get(0).source(), new KubeSourceLine("invalid_material.js", 2), "Error points to JS call");
+        helper.assertFalse(builder.isValid(), "Bad material call invalidates the builder");
+        context.catalysts().create("create_rns:test_valid_material_source").mineHeadMaterial("diamond_block");
+        var generated = context.assembleData();
+        helper.assertFalse(generated.hasJson(catalystPath(builder.id())), "Invalid builder emits no catalyst");
+        assertArrayStrings(helper, generated.jsonObject(CreateRNS.asResource("tags/blocks/mine_head_materials")).get("values"),
+                "Invalid builder's earlier materials are excluded", "minecraft:diamond_block");
     }
 
     @RNSKubeJSBuilderTest
@@ -239,8 +408,11 @@ public class CatalystKubeBuilderGameTest {
                 () -> builder.attachment("stone", -1));
         assertFatalBuilderError(helper, builder, "cannot be blank",
                 () -> builder.attachment(" "));
-        assertFatalBuilderError(helper, builder, "Tags are not supported",
-                () -> builder.attachment("#c:stones"));
+        for (var tag : List.of("#", "#minecraft:", "#bad tag")) {
+            assertFatalBuilderError(helper, builder, "Invalid block tag", () -> builder.attachment(tag));
+        }
+        assertFatalBuilderError(helper, builder, "not inside a block id list",
+                () -> builder.attachment(List.of("stone", "#forge:stones")));
         assertFatalBuilderError(helper, builder, "cannot be empty",
                 () -> builder.attachment(List.of()));
         assertFatalBuilderError(helper, builder, "must contain only strings",
