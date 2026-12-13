@@ -150,7 +150,7 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
     {
       // Requires a number of blocks to be used as materials for the mine head.
       // Only relevant for larger mine head sizes that form a multiblock structure.
-      "type": "mine_head",
+      "type": "mine_head_material",
       // Can be a block, a list of blocks, or a block tag.
       // Each block must be tagged with create_rns:mine_head_materials to be used as a mine head material.
       // Each block specified here will count towards the total material count.
@@ -158,6 +158,12 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
       // Optional (default 1).
       // The minimum number of material blocks that activates this catalyst.
       "count": 5
+    },
+    {
+      // Requires a minimum mine head size.
+      "type": "mine_head_size",
+      // Supported values: "small", "large", "huge".
+      "size": "large"
     }
   ]
 }

@@ -1,4 +1,4 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial;
 
 import com.bmaster.createrns.RNSBlocks;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlock;

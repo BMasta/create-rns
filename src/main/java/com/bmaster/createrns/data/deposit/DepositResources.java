@@ -2,6 +2,7 @@ package com.bmaster.createrns.data.deposit;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSPluginBridge;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
 import com.bmaster.createrns.content.deposit.mining.recipe.DepositDurability;
 import com.bmaster.createrns.content.deposit.worldgen.PlacementStrategy;
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
@@ -374,7 +375,8 @@ public final class DepositResources {
         }
     }
 
-    public sealed interface CatalystRequirement permits AttachmentRequirement, MineHeadMaterialRequirement, FluidRequirement {}
+    public sealed interface CatalystRequirement permits AttachmentRequirement, MineHeadMaterialRequirement,
+            MineHeadSizeRequirement, FluidRequirement {}
 
     public record AttachmentRequirement(
             List<ResourceOrTagLocation> blocks,
@@ -393,6 +395,8 @@ public final class DepositResources {
             blocks = List.copyOf(blocks);
         }
     }
+
+    public record MineHeadSizeRequirement(MineHeadSize size) implements CatalystRequirement {}
 
     public record FluidRequirement(
             List<ResourceOrTagLocation> fluids,

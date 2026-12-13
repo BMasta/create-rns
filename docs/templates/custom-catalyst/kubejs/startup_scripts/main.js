@@ -3,7 +3,7 @@ StartupEvents.rnsCatalysts(event => {
     .displayName('Superheated Overclock')
     // A JEI tab with your description will be generated for the representative item.
     .representativeItem('minecraft:lava_bucket')
-    .description('Achieved by attaching 6 netherite blocks and supplying the mining contraption with lava.')
+    .description('Describe how the catalyst can be achieved')
     // Multiply the chance of producing a yield by 1.5 while the catalyst is active.
     .chanceMultiplier(1.5)
     // Double the number of produced items while the catalyst is active.
@@ -26,6 +26,9 @@ StartupEvents.rnsCatalysts(event => {
     // Can be called multiple times to add more requirements.
     // Referenced blocks or a tag are automatically added to #create_rns:miner_attachments.
     .attachment('minecraft:netherite_block', 6)
+    // Requires mine head to be at least large (3x3 + mine head block).
+    // One of: "small", "large", "huge".
+    .mineHeadSize('large')
     // Satisfied when at least 5 iron or gold blocks are used as materials for the mine head.
     // Referenced blocks or a tag are automatically added to #create_rns:mine_head_materials.
     .mineHeadMaterial(['minecraft:iron_block', 'minecraft:gold_block'], 5)

@@ -3,8 +3,10 @@ package com.bmaster.createrns.comprehensive;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSBlocks;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerContraption;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.MinerEquipmentManager;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadsize.MineHeadSizeCatalyst;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
 import com.simibubi.create.content.contraptions.Contraption;
@@ -130,6 +132,13 @@ public class MinerContraptionGameTest {
             helper.assertTrue(contraption instanceof MinerContraption,
                     "Expected the assembled contraption to be a MinerContraption");
             assertMineHeadInContraption(helper, contraption, expectedSize, occupiedPositions);
+
+            var equipment = MinerEquipmentManager.from((MinerContraption) contraption);
+            var sizeCatalysts = equipment.catalysts.stream().filter(MineHeadSizeCatalyst.class::isInstance)
+                    .map(MineHeadSizeCatalyst.class::cast).toList();
+            helper.assertValueEqual(sizeCatalysts.size(), 1, "Equipment supplies exactly one size catalyst");
+            helper.assertValueEqual(sizeCatalysts.getFirst().size, expectedSize,
+                    "Size catalyst reflects the assembled mine head");
 
             miner.bearing().disassemble();
             helper.assertFalse(miner.isRunning(), "Miner remained assembled after disassembly");

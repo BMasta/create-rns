@@ -12,8 +12,8 @@ import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequ
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.CatalystEffects;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservations;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalyst;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialsCatalyst;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial.MineHeadMaterialsCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial.MineHeadMaterialCatalystRequirement;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MineHeadTestHelper;
 import com.bmaster.createrns.util.MinerSetupBuilder;
@@ -76,7 +76,7 @@ public class MineHeadCatalystGameTest {
             for (int count : new int[]{4, 5}) {
                 var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC,
                         CodecHelper.registries(helper), """
-                        {"type": "mine_head", "material": ["minecraft:iron_block", "minecraft:gold_block",
+                        {"type": "mine_head_material", "material": ["minecraft:iron_block", "minecraft:gold_block",
                           "minecraft:iron_block", "minecraft:emerald_block"], "count": %d}
                         """.formatted(count), "alternative materials with a repeated entry");
                 helper.assertValueEqual(requirement.isSatisfiedBy(catalysts), count == 4,
@@ -95,7 +95,7 @@ public class MineHeadCatalystGameTest {
             for (int count : new int[]{4, 5}) {
                 var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC,
                         CodecHelper.registries(helper), """
-                        {"type": "mine_head", "material": "#minecraft:logs", "count": %d}
+                        {"type": "mine_head_material", "material": "#minecraft:logs", "count": %d}
                         """.formatted(count), "tag-backed material requirement");
                 helper.assertValueEqual(requirement.isSatisfiedBy(catalysts), count == 4,
                         "Log tag counts all log states but excludes metal blocks");
@@ -103,7 +103,7 @@ public class MineHeadCatalystGameTest {
             for (var block : List.of("diamond_block", "emerald_block")) {
                 var requirement = CodecHelper.assertParses(helper, CatalystRequirement.CODEC,
                         CodecHelper.registries(helper), """
-                        {"type": "mine_head", "material": "minecraft:%s"}
+                        {"type": "mine_head_material", "material": "minecraft:%s"}
                         """.formatted(block), "default material count");
                 helper.assertValueEqual(requirement.isSatisfiedBy(catalysts), block.equals("diamond_block"),
                         "Omitted count requires at least one matching block");
@@ -116,8 +116,8 @@ public class MineHeadCatalystGameTest {
         withCatalyst(helper, catalyst -> {
             var crs = CodecHelper.assertParses(helper, CatalystRequirementSet.CODEC, CodecHelper.registries(helper), """
                     {"requirements": [
-                      {"type": "mine_head", "material": "minecraft:diamond_block"},
-                      {"type": "mine_head", "material": "minecraft:emerald_block"}
+                      {"type": "mine_head_material", "material": "minecraft:diamond_block"},
+                      {"type": "mine_head_material", "material": "minecraft:emerald_block"}
                     ]}
                     """, "separate material minima");
             helper.assertFalse(crs.isSatisfiableOrOptional(Set.of(catalyst)),
@@ -133,7 +133,7 @@ public class MineHeadCatalystGameTest {
             var crs = CodecHelper.assertParses(helper, CatalystRequirementSet.CODEC, CodecHelper.registries(helper), """
                     {"requirements": [
                       {"type": "attachment", "attachment": "minecraft:stone", "count": 2},
-                      {"type": "mine_head", "material": "minecraft:diamond_block"}
+                      {"type": "mine_head_material", "material": "minecraft:diamond_block"}
                     ]}
                     """, "mixed attachment and material requirement set");
             var attachment = new AttachmentCatalyst(Blocks.STONE, 2);
