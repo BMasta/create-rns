@@ -1,6 +1,7 @@
 package com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead;
 
 import com.bmaster.createrns.CreateRNS;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -9,13 +10,15 @@ import net.minecraft.util.StringRepresentable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
+import java.util.function.IntSupplier;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public enum MineHeadSize implements StringRepresentable {
     SMALL(
+            ServerConfig.SMALL_MINING_RADIUS::get,
             0,
-            0,
+            1,
             0,
             "block/mine_head",
             1,
@@ -24,8 +27,9 @@ public enum MineHeadSize implements StringRepresentable {
             0.8f,
             0.35f),
     LARGE(
+            ServerConfig.LARGE_MINING_RADIUS::get,
             3 * 3,
-            1,
+            3,
             1,
             "block/mine_head_large",
             2,
@@ -34,8 +38,9 @@ public enum MineHeadSize implements StringRepresentable {
             1.7f,
             0.2f),
     HUGE(
+            ServerConfig.HUGE_MINING_RADIUS::get,
             (5 * 5 - 4) * 2 + 5,
-            2,
+            5,
             3,
             "block/mine_head_large",
             3.63f,
@@ -46,7 +51,7 @@ public enum MineHeadSize implements StringRepresentable {
 
     public final int materialCount;
 
-    public final int claimBonus;
+    public final int particleCount;
     public final int tipOffset;
     public final ResourceLocation model;
     public final float modelScale;
@@ -56,12 +61,16 @@ public enum MineHeadSize implements StringRepresentable {
     public final float crossSublevelDetectionLength;
     public final float crossSublevelDetectionOffset;
 
+    private final IntSupplier miningRadius;
+
     MineHeadSize(
-            int materialCount, int claimBonus, int tipOffset, String modelPath, float modelScale, float modelOffset,
+            IntSupplier miningRadius, int materialCount, int particleCount, int tipOffset,
+            String modelPath, float modelScale, float modelOffset,
             float crossSublevelDetectionRadius, float crossSublevelDetectionLength, float crossSublevelDetectionOffset
     ) {
+        this.miningRadius = miningRadius;
         this.materialCount = materialCount;
-        this.claimBonus = claimBonus;
+        this.particleCount = particleCount;
         this.tipOffset = tipOffset;
         this.model = CreateRNS.asResource(modelPath);
         this.modelScale = modelScale;
@@ -69,6 +78,10 @@ public enum MineHeadSize implements StringRepresentable {
         this.crossSublevelDetectionRadius = crossSublevelDetectionRadius;
         this.crossSublevelDetectionLength = crossSublevelDetectionLength;
         this.crossSublevelDetectionOffset = crossSublevelDetectionOffset;
+    }
+
+    public int getMiningRadius() {
+        return miningRadius.getAsInt();
     }
 
     public BlockPos getControllerPos(BlockPos tipPos, Direction facing) {

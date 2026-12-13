@@ -65,13 +65,13 @@ public class MinerClaimingPhysicsGameTest {
 
     @BeforeBatch(batch = PHYSICS_CONFIG_BATCH)
     public static void configurePhysicsBatch(ServerLevel level) {
-        previousMiningRadius = ServerConfig.MINING_RADIUS.get();
-        ServerConfig.MINING_RADIUS.set(TEST_MINING_RADIUS);
+        previousMiningRadius = ServerConfig.SMALL_MINING_RADIUS.get();
+        ServerConfig.SMALL_MINING_RADIUS.set(TEST_MINING_RADIUS);
     }
 
     @AfterBatch(batch = PHYSICS_CONFIG_BATCH)
     public static void restorePhysicsBatch(ServerLevel level) {
-        ServerConfig.MINING_RADIUS.set(previousMiningRadius);
+        ServerConfig.SMALL_MINING_RADIUS.set(previousMiningRadius);
     }
 
     @GameTest(template = "simulated16x16", batch = PHYSICS_CONFIG_BATCH, timeoutTicks = 100)
@@ -85,7 +85,7 @@ public class MinerClaimingPhysicsGameTest {
     }
 
     private static void assembleTemplateMinerWithPhysics(GameTestHelper helper, boolean moveGluedDeposits) {
-        helper.assertValueEqual(ServerConfig.MINING_RADIUS.get(), TEST_MINING_RADIUS,
+        helper.assertValueEqual(ServerConfig.SMALL_MINING_RADIUS.get(), TEST_MINING_RADIUS,
                 "mining radius required by the simulated miner layout");
 
         placeHoneyGlue(helper, FIRST_GLUE_MIN, FIRST_GLUE_MAX);

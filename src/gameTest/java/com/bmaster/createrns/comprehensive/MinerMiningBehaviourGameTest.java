@@ -204,7 +204,7 @@ public class MinerMiningBehaviourGameTest {
     @GameTest(template = "empty16x16", timeoutTicks = 300)
     public void faintResonance(GameTestHelper h) {
         int rpm = 128;
-        int miningRadius = ServerConfig.MINING_RADIUS.get();
+        int miningRadius = ServerConfig.SMALL_MINING_RADIUS.get();
         int expectedClaimedBlockCount = (int) Math.pow(miningRadius * 2 + 1, 2);
 
         var miner = minerWithStorage(h, 3, 5, 3)
@@ -244,7 +244,7 @@ public class MinerMiningBehaviourGameTest {
     @GameTest(template = "empty16x16", timeoutTicks = 300)
     public void resonance(GameTestHelper h) {
         int rpm = 128;
-        int miningRadius = ServerConfig.MINING_RADIUS.get();
+        int miningRadius = ServerConfig.SMALL_MINING_RADIUS.get();
         int expectedClaimedBlockCount = (int) Math.pow(miningRadius * 2 + 1, 2);
 
         var miner = minerWithStorage(h, 3, 5, 3)
@@ -296,7 +296,7 @@ public class MinerMiningBehaviourGameTest {
     @GameTest(template = "empty16x16", timeoutTicks = 300)
     public void overclock(GameTestHelper h) {
         int rpm = 128;
-        int miningRadius = ServerConfig.MINING_RADIUS.get();
+        int miningRadius = ServerConfig.SMALL_MINING_RADIUS.get();
         int expectedClaimedBlockCount = (int) Math.pow(miningRadius * 2 + 1, 2);
         int lavaAmount = 1000;
         int lavaPerMine = 20;
@@ -336,11 +336,11 @@ public class MinerMiningBehaviourGameTest {
     private static ServerConfigValues setServerConfig(int miningSpeed, int miningRadius, int maxRpm) {
         var previous = new ServerConfigValues(
                 ServerConfig.MINING_SPEED.get(),
-                ServerConfig.MINING_RADIUS.get(),
+                ServerConfig.SMALL_MINING_RADIUS.get(),
                 AllConfigs.server().kinetics.maxRotationSpeed.get()
         );
         ServerConfig.MINING_SPEED.set(miningSpeed);
-        ServerConfig.MINING_RADIUS.set(miningRadius);
+        ServerConfig.SMALL_MINING_RADIUS.set(miningRadius);
         AllConfigs.server().kinetics.maxRotationSpeed.set(maxRpm);
         return previous;
     }
@@ -348,7 +348,7 @@ public class MinerMiningBehaviourGameTest {
     private static void restoreServerConfig(@Nullable ServerConfigValues previous) {
         if (previous == null) return;
         ServerConfig.MINING_SPEED.set(previous.miningSpeed());
-        ServerConfig.MINING_RADIUS.set(previous.miningRadius());
+        ServerConfig.SMALL_MINING_RADIUS.set(previous.miningRadius());
         AllConfigs.server().kinetics.maxRotationSpeed.set(previous.maxRpm());
     }
 

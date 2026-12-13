@@ -18,13 +18,29 @@ public class ServerConfig {
                     """)
             .defineInRange("miningSpeed", 45, 0, Integer.MAX_VALUE);
 
-    public static final ModConfigSpec.IntValue MINING_RADIUS = BUILDER
+    public static final ModConfigSpec.IntValue SMALL_MINING_RADIUS = BUILDER
             .comment("""
-                     Radius in which a miner can claim deposit blocks for mining. Radius of 2 results
+                     Radius in which a miner with a small Mine Head can claim deposit blocks. Radius of 2 results
                      in a 5x5 square mining area with the Mine Head in the middle.
                      Warning: active miners have to be reassembled to apply this setting.\
                     """)
-            .defineInRange("miningRadius", 2, 0, Integer.MAX_VALUE);
+            .defineInRange("smallMiningRadius", 2, 0, Integer.MAX_VALUE);
+
+    public static final ModConfigSpec.IntValue LARGE_MINING_RADIUS = BUILDER
+            .comment("""
+                     Radius in which a miner with a large Mine Head can claim deposit blocks. Radius of 3 results
+                     in a 7x7 square mining area with the Mine Head in the middle.
+                     Warning: active miners have to be reassembled to apply this setting.\
+                    """)
+            .defineInRange("largeMiningRadius", 3, 0, Integer.MAX_VALUE);
+
+    public static final ModConfigSpec.IntValue HUGE_MINING_RADIUS = BUILDER
+            .comment("""
+                     Radius in which a miner with a huge Mine Head can claim deposit blocks. Radius of 4 results
+                     in a 9x9 square mining area with the Mine Head in the middle.
+                     Warning: active miners have to be reassembled to apply this setting.\
+                    """)
+            .defineInRange("hugeMiningRadius", 4, 0, Integer.MAX_VALUE);
 
     public static final ModConfigSpec.IntValue MINING_DEPTH = BUILDER
             .comment("""

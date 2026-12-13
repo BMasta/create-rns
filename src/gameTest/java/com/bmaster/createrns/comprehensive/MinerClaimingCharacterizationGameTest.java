@@ -99,7 +99,7 @@ public class MinerClaimingCharacterizationGameTest {
 
     @GameTest(template = "empty16x16", timeoutTicks = 15)
     public void destroyingSmallerClaimerReleasesEntireClaimToRemainingMiner(GameTestHelper helper) {
-        int miningRadius = ServerConfig.MINING_RADIUS.get();
+        int miningRadius = ServerConfig.SMALL_MINING_RADIUS.get();
         helper.assertTrue(miningRadius > 0 && miningRadius <= 7,
                 "Test requires a mining radius between 1 and 7 blocks");
 
@@ -380,7 +380,7 @@ public class MinerClaimingCharacterizationGameTest {
         boolean previousInfiniteDeposits = ServerConfig.INFINITE_DEPOSITS.get();
         ServerConfig.INFINITE_DEPOSITS.set(false);
         try {
-            int miningRadius = ServerConfig.MINING_RADIUS.get();
+            int miningRadius = ServerConfig.SMALL_MINING_RADIUS.get();
             helper.assertTrue(miningRadius <= 7, "Test requires a mining radius of at most 7 blocks");
 
             var centerPos = new BlockPos(7, 2, 7);
