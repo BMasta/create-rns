@@ -33,6 +33,61 @@ public class CatalystKubeBuilderGameTest {
     }
 
     @RNSKubeJSBuilderTest
+    private static void mineHeadSizesWorkFromJavaScript(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_js_sizes");
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "builder", scope, Context.javaToJS(cx, builder, scope));
+        var result = cx.evaluateString(scope, """
+                builder.mineHeadSize('small').mineHeadSize('large').mineHeadSize('huge');
+                """, "mine_head_sizes.js", 1, null);
+        helper.assertTrue(Wrapper.unwrapped(result) == builder, "Size setter supports chaining");
+        var generated = context.assembleData();
+        var json = generated.jsonObject(catalystPath(builder.id()));
+        helper.assertValueEqual(json.get("requirements"), CodecHelper.parseJson("""
+                [{"type":"mine_head_size", "size":"small"},
+                 {"type":"mine_head_size", "size":"large"},
+                 {"type":"mine_head_size", "size":"huge"}]
+                """), "All lowercase sizes generate independent requirements");
+        CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),
+                json.toString(), "generated size-only catalyst");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/blocks/miner_attachments")),
+                "Size requirements do not add attachments");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("tags/blocks/mine_head_materials")),
+                "Size requirements do not add materials");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void mineHeadSizeRejectsInvalidNames(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_invalid_sizes");
+        for (var size : List.of("", " ", "medium", "LARGE")) {
+            assertFatalBuilderError(helper, builder, "Unknown mine head size", () -> builder.mineHeadSize(size));
+        }
+        assertFatalBuilderError(helper, builder, "Unknown mine head size", () -> builder.mineHeadSize(null));
+        helper.assertValueEqual(context.assembleData().size(), 0, "Invalid size builder emits no resources");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void invalidSizeReportsItsScriptLine(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_sourced_size").mineHeadSize("small");
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "builder", scope, Context.javaToJS(cx, builder, scope));
+        var errors = StartupErrorTestHelper.capture(() -> cx.evaluateString(scope, """
+                builder
+                  .mineHeadSize('medium');
+                """, "invalid_size.js", 1, null));
+        helper.assertValueEqual(errors.size(), 1, "Invalid size reports one error");
+        helper.assertValueEqual(errors.get(0).source(), new KubeSourceLine("invalid_size.js", 2),
+                "Size error points to the failed JS method call");
+        helper.assertFalse(builder.isValid(), "Invalid size invalidates the builder");
+        helper.assertValueEqual(context.assembleData().size(), 0, "Previously accepted size does not leak an invalid catalyst");
+    }
+
+    @RNSKubeJSBuilderTest
     private static void fluidSelectorsWorkFromJavaScript(RNSKubeJSBuilderTestContext context) {
         var helper = context.helper();
         var builder = context.catalysts().create("create_rns:test_fluid_selectors");
@@ -101,7 +156,7 @@ public class CatalystKubeBuilderGameTest {
         var requirements = json.getAsJsonArray("requirements");
         assertAttachmentRequirement(helper, requirements.get(0).getAsJsonObject(), "#minecraft:planks", 2);
         helper.assertValueEqual(requirements.get(2), CodecHelper.parseJson("""
-                {"type": "mine_head", "material": "#minecraft:logs", "count": 4}
+                {"type": "mine_head_material", "material": "#minecraft:logs", "count": 4}
                 """), "Material tag is retained instead of eagerly expanded");
         CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),
                 json.toString(), "generated tag-backed requirements");
@@ -154,13 +209,13 @@ public class CatalystKubeBuilderGameTest {
         var requirements = json.getAsJsonArray("requirements");
         helper.assertValueEqual(requirements.size(), 4, "Independent requirements retain their order");
         helper.assertValueEqual(requirements.get(0), CodecHelper.parseJson("""
-                {"type": "mine_head", "material": "minecraft:diamond_block"}
+                {"type": "mine_head_material", "material": "minecraft:diamond_block"}
                 """), "Single block and default count");
         helper.assertValueEqual(requirements.get(1), CodecHelper.parseJson("""
-                {"type": "mine_head", "material": ["minecraft:iron_block", "minecraft:gold_block", "minecraft:iron_block"], "count": 5}
+                {"type": "mine_head_material", "material": ["minecraft:iron_block", "minecraft:gold_block", "minecraft:iron_block"], "count": 5}
                 """), "Alternative materials with a combined count");
         helper.assertValueEqual(requirements.get(2), CodecHelper.parseJson("""
-                {"type": "mine_head", "material": "minecraft:oak_log", "count": 2}
+                {"type": "mine_head_material", "material": "minecraft:oak_log", "count": 2}
                 """), "Single-element arrays serialize as a single block");
         assertFluidRequirement(helper, requirements.get(3).getAsJsonObject(), "minecraft:water", 1);
         CodecHelper.assertParses(helper.raw(), CatalystRequirementSet.CODEC, CodecHelper.registries(helper.raw()),

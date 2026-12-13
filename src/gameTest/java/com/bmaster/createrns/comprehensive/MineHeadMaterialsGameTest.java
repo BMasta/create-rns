@@ -3,11 +3,14 @@ package com.bmaster.createrns.comprehensive;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSBlocks;
 import com.bmaster.createrns.RNSTags.RNSBlockTags;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.MinerEquipmentManager;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlockEntity;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadsize.MineHeadSizeCatalyst;
 import com.bmaster.createrns.util.CodecHelper;
 import com.bmaster.createrns.util.MineHeadTestHelper;
+import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -140,6 +143,14 @@ public class MineHeadMaterialsGameTest {
         miner.assemble(1);
         helper.runAtTickTime(1, () -> {
             helper.assertTrue(miner.isRunning(), "Mixed-material head assembled into a miner");
+            var contraption = (BearingContraption) miner.bearing().getMovedContraption().getContraption();
+            var equipment = MinerEquipmentManager.from(contraption);
+            var sizeCatalysts = equipment.catalysts.stream().filter(MineHeadSizeCatalyst.class::isInstance)
+                    .map(MineHeadSizeCatalyst.class::cast).toList();
+            CodecHelper.assertValueEqual(helper, sizeCatalysts.size(), 1, "Equipment supplies exactly one size catalyst");
+            CodecHelper.assertValueEqual(helper, sizeCatalysts.get(0).size, size,
+                    "Size catalyst reflects the assembled mine head");
+
             miner.bearing().disassemble();
             var controller = MineHeadTestHelper.CONTROLLER;
             CodecHelper.assertValueEqual(helper, helper.getBlockState(controller).getValue(MineHeadBlock.SIZE), size,

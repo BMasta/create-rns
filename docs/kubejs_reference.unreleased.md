@@ -180,6 +180,11 @@ Referenced blocks and tags are automatically added to `#create_rns:miner_attachm
 * `blockIdOrTagOrList`: a block ID, one block tag such as `'#your_pack:resonators'`, or a list of block IDs such as `['create_rns:resonator', 'create_rns:shattering_resonator']`
 * `count`: positive integer (default: `1`)
 
+### `mineHeadSize(size)`
+Adds a minimum mine head size requirement.
+
+* `size`: `"small"`, `"large"`, or `"huge"`
+
 ### `mineHeadMaterial(blockIdOrTagOrList)` / `mineHeadMaterial(blockIdOrTagOrList, count)`
 Adds a requirement for a number of blocks to be used as materials for the mine head.
 Only relevant for larger mine head sizes that form a multiblock structure.

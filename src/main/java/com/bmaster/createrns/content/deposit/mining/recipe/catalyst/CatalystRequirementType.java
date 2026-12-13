@@ -4,8 +4,10 @@ import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.A
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalystReservation;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystReservation;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialCatalystRequirement;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialsCatalystReservation;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial.MineHeadMaterialCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial.MineHeadMaterialsCatalystReservation;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadsize.MineHeadSizeCatalystRequirement;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadsize.MineHeadSizeCatalystReservation;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -26,9 +28,12 @@ public final class CatalystRequirementType<T extends CatalystRequirement, R exte
     public static final CatalystRequirementType<AttachmentCatalystRequirement, AttachmentCatalystReservation> ATTACHMENT =
             register("attachment", AttachmentCatalystRequirement.CODEC, AttachmentCatalystRequirement.STREAM_CODEC,
                     () -> AttachmentCatalystReservation.INSTANCE);
-    public static final CatalystRequirementType<MineHeadMaterialCatalystRequirement, MineHeadMaterialsCatalystReservation> MINE_HEAD =
-            register("mine_head", MineHeadMaterialCatalystRequirement.CODEC, MineHeadMaterialCatalystRequirement.STREAM_CODEC,
+    public static final CatalystRequirementType<MineHeadMaterialCatalystRequirement, MineHeadMaterialsCatalystReservation> MINE_HEAD_MATERIAL =
+            register("mine_head_material", MineHeadMaterialCatalystRequirement.CODEC, MineHeadMaterialCatalystRequirement.STREAM_CODEC,
                     () -> MineHeadMaterialsCatalystReservation.INSTANCE);
+    public static final CatalystRequirementType<MineHeadSizeCatalystRequirement, MineHeadSizeCatalystReservation> MINE_HEAD_SIZE =
+            register("mine_head_size", MineHeadSizeCatalystRequirement.CODEC, MineHeadSizeCatalystRequirement.CODEC,
+                    () -> MineHeadSizeCatalystReservation.INSTANCE);
 
     public static final Codec<CatalystRequirementType<?, ?>> CODEC = Codec.STRING.comapFlatMap(
             CatalystRequirementType::getByName,

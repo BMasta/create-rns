@@ -1,4 +1,4 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial;
 
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.*;
 import com.bmaster.createrns.util.ExtendedHomogenousList;
@@ -42,7 +42,7 @@ public class MineHeadMaterialCatalystRequirement extends CatalystRequirement {
 
     @Override
     public CatalystRequirementType<? extends CatalystRequirement, ? extends CatalystReservation> type() {
-        return CatalystRequirementType.MINE_HEAD;
+        return CatalystRequirementType.MINE_HEAD_MATERIAL;
     }
 
     @Override

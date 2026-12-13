@@ -2,6 +2,7 @@ package com.bmaster.createrns.compat.kubejs.deposit.catalysts;
 
 import com.bmaster.createrns.compat.kubejs.util.JSMethod;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeBuilder;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
 import com.bmaster.createrns.data.deposit.DepositResources;
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import dev.latvian.mods.kubejs.typings.Info;
@@ -237,6 +238,18 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
             }
         }
         requirements.add(new DepositResources.FluidRequirement(fluids, amount));
+        return this;
+    }
+
+    @Info("Adds a minimum mine head size requirement. Supported sizes: \"small\", \"large\", \"huge\".")
+    @JSMethod
+    public CatalystKubeBuilder mineHeadSize(@Nullable String sizeName) {
+        for (var size : MineHeadSize.values()) {
+            if (!size.getSerializedName().equals(sizeName)) continue;
+            requirements.add(new DepositResources.MineHeadSizeRequirement(size));
+            return this;
+        }
+        error("Unknown mine head size: \"" + sizeName + "\". Expected \"small\", \"large\", or \"huge\"", true);
         return this;
     }
 

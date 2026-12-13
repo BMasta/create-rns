@@ -8,7 +8,8 @@ import com.bmaster.createrns.content.deposit.mining.contraption.attachment.mineh
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalyst;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead.MineHeadMaterialsCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial.MineHeadMaterialsCatalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadsize.MineHeadSizeCatalyst;
 import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -100,5 +101,8 @@ public class MinerEquipmentManager {
         // Add mine head materials catalyst
         var mineHeadMats = MineHeadMaterialsCatalyst.fromContraption(contraption);
         if (mineHeadMats != null) catalysts.add(mineHeadMats);
+
+        // Add mine head size catalyst
+        catalysts.add(MineHeadSizeCatalyst.fromSize(mineHeadSize));
     }
 }

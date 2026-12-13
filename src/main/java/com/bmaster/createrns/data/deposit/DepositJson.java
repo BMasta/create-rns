@@ -48,9 +48,12 @@ public final class DepositJson {
                 json.add("attachment", resourceOrArray(attachment.blocks()));
                 if (attachment.count() != DEFAULT_BLOCK_COUNT) json.addProperty("count", attachment.count());
             } else if (requirement instanceof DepositResources.MineHeadMaterialRequirement material) {
-                json.addProperty("type", "mine_head");
+                json.addProperty("type", "mine_head_material");
                 json.add("material", resourceOrArray(material.blocks()));
                 if (material.count() != DEFAULT_BLOCK_COUNT) json.addProperty("count", material.count());
+            } else if (requirement instanceof DepositResources.MineHeadSizeRequirement size) {
+                json.addProperty("type", "mine_head_size");
+                json.addProperty("size", size.size().getSerializedName());
             } else if (requirement instanceof DepositResources.FluidRequirement fluid) {
                 json.addProperty("type", "fluid");
                 json.add("fluid", resourceOrArray(fluid.fluids()));

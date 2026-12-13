@@ -1,4 +1,4 @@
-package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.minehead;
+package com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial;
 
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservation;
