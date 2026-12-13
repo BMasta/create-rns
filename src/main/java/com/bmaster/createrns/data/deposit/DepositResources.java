@@ -11,14 +11,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -412,11 +412,13 @@ public final class DepositResources {
     public record YieldEntry(
             float chance,
             List<WeightedItemStackEntry> items,
+            List<WeightedFluidStackEntry> fluids,
             List<ResourceLocation> catalysts,
             int emiSlotColor
     ) {
         public YieldEntry {
             items = List.copyOf(items);
+            fluids = List.copyOf(fluids);
             catalysts = List.copyOf(catalysts);
         }
     }
@@ -428,6 +430,12 @@ public final class DepositResources {
             boolean compat
     ) {
         public WeightedItemStackEntry {
+            candidateIds = List.copyOf(candidateIds);
+        }
+    }
+
+    public record WeightedFluidStackEntry(List<String> candidateIds, int amount, int weight, boolean compat) {
+        public WeightedFluidStackEntry {
             candidateIds = List.copyOf(candidateIds);
         }
     }

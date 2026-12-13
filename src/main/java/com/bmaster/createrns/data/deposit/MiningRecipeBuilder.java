@@ -8,12 +8,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -52,8 +52,8 @@ public class MiningRecipeBuilder {
         var builder = new YieldBuilder();
         yield.accept(builder);
         // Skip adding an empty yield
-        if (builder.items.isEmpty()) return this;
-        yields.add(new YieldEntry(builder.chance, List.copyOf(builder.items),
+        if (builder.items.isEmpty() && builder.fluids.isEmpty()) return this;
+        yields.add(new YieldEntry(builder.chance, List.copyOf(builder.items), List.copyOf(builder.fluids),
                 List.copyOf(builder.catalysts), builder.emiSlotColor));
         return this;
     }

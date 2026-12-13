@@ -4,6 +4,7 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSTags.RNSBlockTags;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
+import com.bmaster.createrns.util.ResourceStack;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -17,17 +18,17 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -82,15 +83,18 @@ public class MiningProcess {
         innerProcesses.forEach(p -> p.advance(by));
     }
 
-    public Set<ItemStack> collect(MiningStats stats) {
+    public List<ResourceStack> collect(MiningStats stats) {
         boolean statsStarted = stats.isStarted();
-        var spoils = new HashSet<ItemStack>();
+        var spoils = new ArrayList<ResourceStack>();
 
         for (var innerProcess : innerProcesses) {
             boolean infinite = stats.remainingResources.ofInnerProcess(innerProcess) == 0;
             var ipSpoils = innerProcess.collect(stats);
             if (statsStarted && !ipSpoils.isEmpty()) {
-                for (var stack : ipSpoils) stats.minedItems.addTo(stack.getItem(), stack.getCount());
+                for (var output : ipSpoils) {
+                    output.ifItem(stack -> stats.minedItems.addTo(stack.getItem(), stack.getCount()))
+                            .ifFluid(stack -> stats.minedFluids.addTo(stack.getFluid(), stack.getAmount()));
+                }
                 stats.minedResources++;
                 if (!infinite) stats.consumedResources++;
             }

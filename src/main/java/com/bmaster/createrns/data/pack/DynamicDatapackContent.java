@@ -2,7 +2,7 @@ package com.bmaster.createrns.data.pack;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSRegistries;
-import com.bmaster.createrns.content.deposit.mining.recipe.Yield.WeightedItemStack;
+import com.bmaster.createrns.content.deposit.mining.recipe.WeightedResourceStack;
 import com.bmaster.createrns.data.deposit.DepositJson;
 import com.bmaster.createrns.data.deposit.DepositResources;
 import com.bmaster.createrns.data.pack.DynamicDatapack.DatapackFile;
@@ -14,11 +14,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -128,7 +128,7 @@ public class DynamicDatapackContent {
                         yieldJson.addProperty("chance", yield.chance());
                     }
 
-                    var items = new JsonArray();
+                    var options = new JsonArray();
                     for (var item : yield.items()) {
                         var candidateIds = item.candidateIds().stream()
                                 .map(c -> c.contains(":") ? c : "minecraft:" + c)
@@ -149,12 +149,30 @@ public class DynamicDatapackContent {
                         if (item.count() != 1) {
                             itemJson.addProperty("count", item.count());
                         }
-                        if (item.weight() != WeightedItemStack.DEFAULT_WEIGHT) {
+                        if (item.weight() != WeightedResourceStack.DEFAULT_WEIGHT) {
                             itemJson.addProperty("weight", item.weight());
                         }
-                        items.add(itemJson);
+                        options.add(itemJson);
                     }
-                    yieldJson.add("items", items);
+                    for (var fluid : yield.fluids()) {
+                        var fluidJson = new JsonObject();
+                        var candidateIds = fluid.candidateIds().stream()
+                                .map(ResourceOrTagLocation::parse)
+                                .map(ResourceOrTagLocation::encode)
+                                .toList();
+                        if (candidateIds.size() == 1) {
+                            fluidJson.addProperty("fluid", candidateIds.getFirst());
+                        } else {
+                            var candidates = new JsonArray();
+                            candidateIds.forEach(candidates::add);
+                            fluidJson.add("fluid", candidates);
+                        }
+                        fluidJson.addProperty("amount", fluid.amount());
+                        if (fluid.weight() != 1) fluidJson.addProperty("weight", fluid.weight());
+                        if (fluid.compat()) fluidJson.addProperty("compat", true);
+                        options.add(fluidJson);
+                    }
+                    yieldJson.add("options", options);
 
                     if (!yield.catalysts().isEmpty()) {
                         var catalysts = new JsonArray();

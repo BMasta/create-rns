@@ -5,8 +5,8 @@ import com.bmaster.createrns.RNSTags;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlockEntity;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
-import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.attachment.AttachmentCatalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadmaterial.MineHeadMaterialsCatalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.mineheadsize.MineHeadSizeCatalyst;
@@ -19,6 +19,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -37,6 +39,12 @@ public class MinerEquipmentManager {
     protected final MinerBearingBlockEntity bearing;
     protected final BearingContraption contraption;
 
+    /// Put fluid into storage if it, discard otherwise.
+    public void storeFluid(FluidStack stack) {
+        contraption.getStorage().getFluids().fill(stack.copy(), FluidAction.EXECUTE);
+    }
+
+    /// Put item into storage if it fits, drop on the ground otherwise.
     public void dropItem(ItemStack stack) {
         ItemStack remainder;
         if (AllConfigs.server().kinetics.moveItemsToStorage.get())

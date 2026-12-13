@@ -15,10 +15,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -176,7 +176,7 @@ public class MiningRecipeKubeRecipe extends KubeRecipe {
         captureFallbackSourceLine(callSourceLine);
         var builder = new YieldKubeBuilder();
         yield.accept(builder);
-        if (!builder.hasItems()) return this;
+        if (!builder.hasOptions()) return this;
 
         var itemErrorSourceLine = builder.recipeErrorSourceLine();
         captureErrorSourceLine(itemErrorSourceLine);

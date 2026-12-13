@@ -5,17 +5,17 @@ import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystHandler;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservations;
+import com.bmaster.createrns.util.ResourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashSet;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -43,38 +43,37 @@ public class InnerProcess {
         progress += by;
     }
 
-    public Set<ItemStack> collect(MiningStats stats) {
-        if (progress < maxProgress) return Set.of();
-        if (!(level instanceof ServerLevel sl)) return Set.of();
+    public List<ResourceStack> collect(MiningStats stats) {
+        if (progress < maxProgress) return List.of();
+        if (!(level instanceof ServerLevel sl)) return List.of();
 
         progress = progress - maxProgress; // Keep the extra progress
 
-        // For each yield, reserve required resources and roll for items
-        var spoils = new HashSet<ItemStack>();
+        // For each yield, reserve required resources and roll for outputs
+        var spoils = new ArrayList<ResourceStack>();
         var yields = recipe.getYields();
         var reservations = new CatalystReservations();
         var perYieldEffects = catalystHandler.reserve(reservations);
         for (var e : perYieldEffects.entrySet()) {
             int yieldIdx = e.getIntKey();
             var effects = e.getValue();
-            var myPrecious = yields.get(yieldIdx).roll(level.random, effects);
-            if (myPrecious.isEmpty()) continue;
-            spoils.add(myPrecious);
+            var yield = yields.get(yieldIdx);
+            yield.roll(level.random, effects).ifPresent(spoils::add);
         }
 
         if (spoils.isEmpty()) return spoils;
 
         // Use a random deposit block.
         // This can trigger an area reclaim for the process holder, which would invalidate the current process.
-        // Regardless, this method can still finish and return the collected items before the process is destroyed.
+        // Regardless, this method can still finish and return the collected outputs before the process is destroyed.
         var rollDep = level.random.nextIntBetweenInclusive(0, depositPositions.size() - 1);
         if (!DepositDurabilityManager.useDepositBlock(sl, depositPositions.get(rollDep),
-                recipe.getReplacementBlock().defaultBlockState())) return Set.of();
+                recipe.getReplacementBlock().defaultBlockState())) return List.of();
         if (stats.isStarted()) stats.remainingResources.computeIfPresent(recipe.getDepositBlock(),
                 (k, v) -> v > 0 ? v - 1 : v);
 
         // Consume reserved resources
-        if (!catalystHandler.consume(reservations)) return Set.of();
+        if (!catalystHandler.consume(reservations)) return List.of();
 
         return spoils;
     }

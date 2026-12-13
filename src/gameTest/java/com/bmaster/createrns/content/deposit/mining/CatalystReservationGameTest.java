@@ -32,7 +32,7 @@ public class CatalystReservationGameTest {
         var recipe = CodecHelper.assertParses(helper, MiningRecipe.CODEC.codec(), CodecHelper.registries(helper), """
                 {
                   "deposit_block": "create_rns:iron_deposit_block",
-                  "yields": [{"items": [{"item": "diamond"}], "catalysts": ["create_rns_test:water_count"]}]
+                  "yields": [{"options": [{"item": "diamond"}], "catalysts": ["create_rns_test:water_count"]}]
                 }
                 """, "one item scaled below one by the active water catalyst");
         var level = helper.getLevel();
@@ -84,9 +84,9 @@ public class CatalystReservationGameTest {
                 {
                   "deposit_block": "minecraft:stone",
                   "yields": [
-                    {"items": [{"item": "diamond"}], "catalysts": ["create_rns_test:water_count", "create_rns_test:water_count"]},
-                    {"items": [{"item": "iron_ingot"}], "catalysts": ["create_rns_test:required_water"]},
-                    {"items": [{"item": "emerald"}], "catalysts": ["create_rns_test:water_count"]}
+                    {"options": [{"item": "diamond"}], "catalysts": ["create_rns_test:water_count", "create_rns_test:water_count"]},
+                    {"options": [{"item": "iron_ingot"}], "catalysts": ["create_rns_test:required_water"]},
+                    {"options": [{"item": "emerald"}], "catalysts": ["create_rns_test:water_count"]}
                   ]
                 }
                 """, "yields competing for the last water");
@@ -116,8 +116,8 @@ public class CatalystReservationGameTest {
                 {
                   "deposit_block": "minecraft:stone",
                   "yields": [
-                    {"items": [{"item": "diamond"}], "catalysts": ["create_rns_test:required_water", "create_rns_test:required_water_and_lava"]},
-                    {"items": [{"item": "emerald"}], "catalysts": ["create_rns_test:required_water", "create_rns_test:water_count"]}
+                    {"options": [{"item": "diamond"}], "catalysts": ["create_rns_test:required_water", "create_rns_test:required_water_and_lava"]},
+                    {"options": [{"item": "emerald"}], "catalysts": ["create_rns_test:required_water", "create_rns_test:water_count"]}
                   ]
                 }
                 """, "unavailable lava after reserving water");

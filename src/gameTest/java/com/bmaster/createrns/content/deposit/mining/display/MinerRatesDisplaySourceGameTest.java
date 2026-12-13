@@ -5,6 +5,7 @@ import com.bmaster.createrns.RNSDisplaySources;
 import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.util.MinerSetup;
 import com.bmaster.createrns.util.MinerSetupBuilder;
+import com.bmaster.createrns.util.Resource;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllDisplayTargets;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
@@ -56,10 +57,10 @@ public class MinerRatesDisplaySourceGameTest {
 
             var rates = stats.getEstimatedRates(process, miner.behavior().getCurrentProgressIncrement());
             helper.assertValueEqual(rates.size(), 1, "estimated mining rate count");
-            helper.assertTrue(rates.containsKey(Items.COBBLESTONE),
+            helper.assertTrue(rates.containsKey(Resource.of(Items.COBBLESTONE)),
                     "Depleted deposit should report cobblestone production");
 
-            String rate = String.format(Locale.ROOT, "%.1f", rates.get(Items.COBBLESTONE));
+            String rate = String.format(Locale.ROOT, "%.1f", rates.get(Resource.of(Items.COBBLESTONE)));
             assertType(helper, displayLink, ESTIMATED_TYPE, expectedLines(rate), "estimated rate");
 
             stopMiner(helper, miner);

@@ -2,6 +2,7 @@ package com.bmaster.createrns.content.deposit.mining.display;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlockEntity;
+import com.bmaster.createrns.util.Resource;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
 import com.simibubi.create.content.redstone.displayLink.target.DisplayTargetStats;
 import com.simibubi.create.foundation.gui.ModularGuiLineBuilder;
@@ -12,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
@@ -41,8 +43,9 @@ public class MinerRatesDisplaySource extends TwoColumnDisplaySource {
         var lines = new ArrayList<TwoColumnRow>(nRows);
         for (int i = 0; i < nRows; ++i) {
             var e = rates.get(i);
-            var key = e.getKey().getDescription();
-            var value = CreateRNS.translatable("mining.per_hour",
+            var resource = e.getKey();
+            var key = resource.map(Item::getDescription, fluid -> new FluidStack(fluid, 1).getHoverName());
+            var value = CreateRNS.translatable(resource.isFluid() ? "mining.fluid_per_hour" : "mining.per_hour",
                     String.format(Locale.ROOT, "%.1f", e.getValue()));
             lines.add(new TwoColumnRow(key, value));
         }
@@ -72,7 +75,7 @@ public class MinerRatesDisplaySource extends TwoColumnDisplaySource {
         ESTIMATED("estimated", Type::getEstimatedRates),
         ACTUAL("actual", Type::getActualRates);
 
-        private static LinkedHashMap<Item, Float> getEstimatedRates(MinerBearingBlockEntity bearing) {
+        private static LinkedHashMap<Resource, Float> getEstimatedRates(MinerBearingBlockEntity bearing) {
             var behaviour =  bearing.miningBehaviour;
             var process = bearing.miningBehaviour.getProcess();
             if (process == null) return new LinkedHashMap<>();
@@ -81,16 +84,16 @@ public class MinerRatesDisplaySource extends TwoColumnDisplaySource {
             return stats.getEstimatedRates(process, increment);
         }
 
-        private static LinkedHashMap<Item, Float> getActualRates(MinerBearingBlockEntity bearing) {
+        private static LinkedHashMap<Resource, Float> getActualRates(MinerBearingBlockEntity bearing) {
             var process = bearing.miningBehaviour.getProcess();
             if (process == null) return new LinkedHashMap<>();
             return bearing.miningBehaviour.stats.getRates(process);
         }
 
         private final String translationKey;
-        private final Function<MinerBearingBlockEntity, LinkedHashMap<Item, Float>> ratesGetter;
+        private final Function<MinerBearingBlockEntity, LinkedHashMap<Resource, Float>> ratesGetter;
 
-        Type(String translationKey,  Function<MinerBearingBlockEntity, LinkedHashMap<Item, Float>> ratesGetter) {
+        Type(String translationKey,  Function<MinerBearingBlockEntity, LinkedHashMap<Resource, Float>> ratesGetter) {
             this.translationKey = translationKey;
             this.ratesGetter = ratesGetter;
         }
@@ -103,7 +106,7 @@ public class MinerRatesDisplaySource extends TwoColumnDisplaySource {
             return CreateRNS.translatable("display_source.miner_rates.type." + translationKey);
         }
 
-        public LinkedHashMap<Item, Float> getRates(MinerBearingBlockEntity bearing) {
+        public LinkedHashMap<Resource, Float> getRates(MinerBearingBlockEntity bearing) {
             return ratesGetter.apply(bearing);
         }
     }

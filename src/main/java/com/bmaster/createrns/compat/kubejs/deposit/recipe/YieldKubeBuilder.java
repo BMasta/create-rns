@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -30,7 +31,7 @@ public class YieldKubeBuilder {
     private static final int RGB_STRING_LENGTH = 7;
     private static final long OPAQUE_ARGB_MASK = 0xFF000000L;
 
-    private final List<List<CustomObjectRecipeComponent.Value>> items =
+    private final List<Either<List<CustomObjectRecipeComponent.Value>, List<CustomObjectRecipeComponent.Value>>> options =
             new ArrayList<>();
     private final List<String> catalysts = new ArrayList<>();
 
@@ -96,6 +97,26 @@ public class YieldKubeBuilder {
         return addItemStack(itemOrTagId, count, weight, SourceLine.of(cx));
     }
 
+    @HideFromJS
+    public YieldKubeBuilder fluidStack(String fluidId, int amount) {
+        return addFluidStack(fluidId, amount, DEFAULT_WEIGHT, SourceLine.UNKNOWN);
+    }
+
+    @Info("Adds a fluid stack with the default weight of 1. Passing a fluid tag picks the first available fluid.")
+    public YieldKubeBuilder fluidStack(Context cx, String fluidId, int amount) {
+        return addFluidStack(fluidId, amount, DEFAULT_WEIGHT, SourceLine.of(cx));
+    }
+
+    @HideFromJS
+    public YieldKubeBuilder fluidStack(String fluidId, int amount, int weight) {
+        return addFluidStack(fluidId, amount, weight, SourceLine.UNKNOWN);
+    }
+
+    @Info("Adds a fluid stack with configurable weight. Passing a fluid tag picks the first available fluid.")
+    public YieldKubeBuilder fluidStack(Context cx, String fluidId, int amount, int weight) {
+        return addFluidStack(fluidId, amount, weight, SourceLine.of(cx));
+    }
+
     @Info("Requires the specified catalyst requirement set for this yield.")
     public YieldKubeBuilder catalyst(Context cx, String catalyst) {
         var coarseSourceLine = SourceLine.of(cx);
@@ -135,8 +156,8 @@ public class YieldKubeBuilder {
         return this;
     }
 
-    boolean hasItems() {
-        return !items.isEmpty();
+    boolean hasOptions() {
+        return !options.isEmpty();
     }
 
     SourceLine recipeErrorSourceLine() {
@@ -144,7 +165,7 @@ public class YieldKubeBuilder {
     }
 
     List<CustomObjectRecipeComponent.Value> build() {
-        if (items.isEmpty()) throw new IllegalStateException("Yield must define at least one item");
+        if (!hasOptions()) throw new IllegalStateException("Yield must define at least one item or fluid");
 
         var keys = MiningRecipeKubeSchema.YIELD_COMPONENT.keys();
         var yield = new ArrayList<CustomObjectRecipeComponent.Value>(keys.size());
@@ -152,7 +173,7 @@ public class YieldKubeBuilder {
             yield.add(new CustomObjectRecipeComponent.Value(keys.getFirst(), 0, chance));
         }
 
-        yield.add(new CustomObjectRecipeComponent.Value(keys.get(1), 1, List.copyOf(items)));
+        yield.add(new CustomObjectRecipeComponent.Value(keys.get(1), 1, List.copyOf(options)));
 
         if (!catalysts.isEmpty()) {
             yield.add(new CustomObjectRecipeComponent.Value(keys.get(2), 2, List.copyOf(catalysts)));
@@ -185,7 +206,22 @@ public class YieldKubeBuilder {
         }
         item.add(new CustomObjectRecipeComponent.Value(keys.get(3), 3, false));
 
-        items.add(List.copyOf(item));
+        options.add(Either.left(List.copyOf(item)));
+        return this;
+    }
+
+    private YieldKubeBuilder addFluidStack(String fluidId, int amount, int weight, SourceLine sourceLine) {
+        var parsed = ResourceOrTagLocation.tryParse(fluidId);
+        if (recipeErrorSourceLine.isUnknown() && (amount <= 0 || weight <= 0 || parsed == null
+                || (!parsed.isTag() && BuiltInRegistries.FLUID.get(parsed.id()) == Fluids.EMPTY))) {
+            recipeErrorSourceLine = sourceLine;
+        }
+        var keys = MiningRecipeKubeSchema.WEIGHTED_FLUID_COMPONENT.keys();
+        options.add(Either.right(List.of(
+                new CustomObjectRecipeComponent.Value(keys.get(0), 0, Either.left(parsed == null ? fluidId : parsed.encode())),
+                new CustomObjectRecipeComponent.Value(keys.get(1), 1, amount),
+                new CustomObjectRecipeComponent.Value(keys.get(2), 2, weight),
+                new CustomObjectRecipeComponent.Value(keys.get(3), 3, false))));
         return this;
     }
 

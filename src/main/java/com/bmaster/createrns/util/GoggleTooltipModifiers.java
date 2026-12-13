@@ -14,13 +14,14 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.lang.ref.WeakReference;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -28,7 +29,7 @@ public class GoggleTooltipModifiers {
      private static final int TICKS_PER_RATES_UPDATE = 20;
      private static long lastRatesUpdateTime = 0;
      private static @Nullable WeakReference<MiningProcess> ratesOwningProcess = null;
-     private static @Nullable LinkedHashMap<Item, Float> cachedRates = null;
+     private static @Nullable LinkedHashMap<Resource, Float> cachedRates = null;
 
     public static boolean addUsesToGoggleTooltip(Context c, List<Component> tooltip) {
         if (ServerConfig.INFINITE_DEPOSITS.get()) return false;
@@ -91,11 +92,14 @@ public class GoggleTooltipModifiers {
         }
 
         for (var e : cachedRates.entrySet()) {
+            var resource = e.getKey();
+            var name = resource.map(Item::getDescription, fluid -> new FluidStack(fluid, 1).getHoverName());
+            String rateKey = resource.isFluid() ? "mining.fluid_per_hour" : "mining.per_hour";
             CreateRNS.lang()
-                    .add(e.getKey().getDescription().copy()
+                    .add(name.copy()
                             .append(": ")
                             .withStyle(ChatFormatting.GRAY))
-                    .add(CreateRNS.translatable("mining.per_hour", String.format(Locale.ROOT, "%.1f", e.getValue()))
+                    .add(CreateRNS.translatable(rateKey, String.format(Locale.ROOT, "%.1f", e.getValue()))
                             .withStyle(ChatFormatting.GREEN))
                     .forGoggles(tooltip, 1);
         }

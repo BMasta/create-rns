@@ -4,10 +4,10 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSTextures;
 import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
+import com.bmaster.createrns.util.Resource;
 import com.bmaster.createrns.util.Utils;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.datafixers.util.Either;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
@@ -19,9 +19,13 @@ import mezz.jei.api.gui.inputs.RecipeSlotUnderMouse;
 import mezz.jei.api.gui.widgets.ISlottedRecipeWidget;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.ingredients.IIngredientRenderer;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.api.runtime.IIngredientVisibility;
+import mezz.jei.common.Internal;
 import mezz.jei.library.gui.ingredients.TagContentTooltipComponent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -37,9 +41,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -49,6 +56,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 import static com.bmaster.createrns.RNSTextures.*;
 
@@ -78,9 +86,9 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
 
     static Map<StackOutcome, Long> weightsByStack(Yield yield, double countMultiplier) {
         var weights = new LinkedHashMap<StackOutcome, Long>();
-        for (var entry : yield.items) {
-            int count = entry.scaledCount(countMultiplier);
-            if (count > 0) weights.merge(new StackOutcome(entry.item, count), (long) entry.weight, Long::sum);
+        for (var entry : yield.options) {
+            int quantity = entry.scaledQuantity(countMultiplier);
+            if (quantity > 0) weights.merge(new StackOutcome(entry.resource(), quantity), (long) entry.weight, Long::sum);
         }
         return weights;
     }
@@ -90,7 +98,9 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
     private final List<Output> visible = new ArrayList<>();
     private final Set<ResourceLocation> selected = new HashSet<>();
     private final Set<Item> focusedItems;
-    private final IIngredientRenderer<ItemStack> itemRenderer;
+    private final Set<Fluid> focusedFluids;
+    private final IIngredientManager ingredientManager;
+    private final IIngredientRenderer<StackOutcome> outcomeRenderer;
     private final IIngredientVisibility ingredientVisibility;
     private final Scrollbar catalystScroll = new Scrollbar(BUTTON_SIZE);
     private final Scrollbar outputScroll = new Scrollbar(OUTPUT_SCROLL_X);
@@ -99,7 +109,22 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
 
     CatalystPreviewWidget(List<Yield> yields, List<IRecipeSlotDrawable> slots, IFocusGroup focuses,
                           IJeiHelpers helpers, Map<IRecipeSlotView, IRecipeSlotRichTooltipCallback> outputTooltips) {
-        itemRenderer = helpers.getIngredientManager().getIngredientRenderer(VanillaTypes.ITEM_STACK);
+        ingredientManager = helpers.getIngredientManager();
+        var itemRenderer = ingredientManager.getIngredientRenderer(VanillaTypes.ITEM_STACK);
+        var fluidRenderer = ingredientManager.getIngredientRenderer(NeoForgeTypes.FLUID_STACK);
+        outcomeRenderer = new IIngredientRenderer<>() {
+            @Override
+            public void render(GuiGraphics gui, StackOutcome outcome) {
+                outcome.resource.ifItem(item -> itemRenderer.render(gui, new ItemStack(item, outcome.count)))
+                        .ifFluid(fluid -> fluidRenderer.render(gui, new FluidStack(fluid, FluidType.BUCKET_VOLUME)));
+            }
+
+            @Override
+            public List<Component> getTooltip(StackOutcome outcome, TooltipFlag flag) {
+                return outcome.resource.map(item -> itemRenderer.getTooltip(new ItemStack(item, outcome.count), flag),
+                        fluid -> fluidRenderer.getTooltip(new FluidStack(fluid, outcome.count), flag));
+            }
+        };
         ingredientVisibility = helpers.getIngredientVisibility();
         catalysts = yields.stream().flatMap(y -> y.getCRSes().stream()).distinct()
                 .sorted(Comparator.comparingInt(c -> c.value().displayPriority)).toList();
@@ -113,6 +138,8 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
         }
         focusedItems = focuses.getItemStackFocuses(RecipeIngredientRole.OUTPUT)
                 .map(f -> f.getTypedValue().getIngredient().getItem()).collect(Collectors.toSet());
+        focusedFluids = focuses.getFocuses(NeoForgeTypes.FLUID_STACK, RecipeIngredientRole.OUTPUT)
+                .map(f -> f.getTypedValue().getIngredient().getFluid()).collect(Collectors.toSet());
         var target = selectFocusedOutput();
         refreshOutputs();
         if (target != null) {
@@ -281,14 +308,15 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
     }
 
     private @Nullable Output selectFocusedOutput() {
-        if (focusedItems.isEmpty()) return null;
+        if (focusedItems.isEmpty() && focusedFluids.isEmpty()) return null;
         for (var output : outputs) {
             var yield = output.yield;
             var required = yield.getCRSes().stream().filter(c -> !c.value().optional)
                     .map(CatalystRequirementSet::id).collect(Collectors.toSet());
             var effects = yield.effectsFrom(required);
             if (yield.chance * effects.chanceMult() <= 0) continue;
-            if (yield.items.stream().anyMatch(i -> focusedItems.contains(i.item) && i.scaledCount(effects.countMult()) > 0)) {
+            if (weightsByStack(yield, effects.countMult()).keySet().stream()
+                    .anyMatch(outcome -> outcome.resource.map(focusedItems::contains, focusedFluids::contains))) {
                 selected.addAll(required);
                 return output;
             }
@@ -306,17 +334,22 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
             if (output.chance <= 0) continue;
             output.weights = weightsByStack(output.yield, effects.countMult());
             if (output.weights.isEmpty()) continue;
+            var stacks = new ArrayList<>(output.weights.keySet());
+            // Match JEI's slot cycle: focus takes priority, and an all-hidden slot still shows its outcomes.
+            var displayed = stacks.stream().filter(stack ->
+                    stack.resource.map(focusedItems::contains, focusedFluids::contains)).toList();
+            if (displayed.isEmpty()) {
+                displayed = stacks.stream().filter(stack -> stack.resource.map(
+                        item -> ingredientVisibility.isIngredientVisible(VanillaTypes.ITEM_STACK, new ItemStack(item, stack.count)),
+                        fluid -> ingredientVisibility.isIngredientVisible(NeoForgeTypes.FLUID_STACK, new FluidStack(fluid, stack.count)))).toList();
+                if (displayed.isEmpty()) displayed = stacks;
+            }
             if (effects.countMult() != 1d) {
-                var stacks = output.weights.keySet().stream().map(StackOutcome::stack).toList();
-                // Match JEI's slot cycle: focus takes priority, and an all-hidden slot still shows its outcomes.
-                var displayed = stacks.stream().filter(stack -> focusedItems.contains(stack.getItem())).toList();
-                if (displayed.isEmpty()) {
-                    displayed = stacks.stream().filter(stack ->
-                            ingredientVisibility.isIngredientVisible(VanillaTypes.ITEM_STACK, stack)).toList();
-                    if (displayed.isEmpty()) displayed = stacks;
-                }
-                output.slot.createDisplayOverrides().addItemStacks(displayed);
-                output.previewIcons = new TagContentTooltipComponent<>(itemRenderer, displayed);
+                output.slot.createDisplayOverrides().addTypedIngredients(displayed.stream()
+                        .<ITypedIngredient<?>>map(stack -> stack.typed(ingredientManager)).toList());
+            }
+            if (displayed.size() > 1) {
+                output.previewIcons = new TagContentTooltipComponent<>(outcomeRenderer, displayed);
             }
             boolean buffed = effects.chanceMult() > 1 || effects.countMult() > 1;
             boolean debuffed = effects.chanceMult() < 1 || effects.countMult() < 1;
@@ -377,9 +410,11 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
         }
     }
 
-    record StackOutcome(Item item, int count) {
-        ItemStack stack() {
-            return new ItemStack(item, count);
+    record StackOutcome(Resource resource, int count) {
+        ITypedIngredient<?> typed(IIngredientManager manager) {
+            return resource.<ITypedIngredient<?>>map(
+                    item -> manager.createTypedIngredient(VanillaTypes.ITEM_STACK, new ItemStack(item, count), false).orElseThrow(),
+                    fluid -> manager.createTypedIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(fluid, count), false).orElseThrow());
         }
     }
 
@@ -390,7 +425,7 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
         int slotTop;
         float chance;
         @Nullable RNSTextures overlay;
-        @Nullable TagContentTooltipComponent<ItemStack> previewIcons;
+        @Nullable TagContentTooltipComponent<StackOutcome> previewIcons;
         Map<StackOutcome, Long> weights = Map.of();
 
         Output(Yield yield, IRecipeSlotDrawable slot) {
@@ -400,22 +435,31 @@ final class CatalystPreviewWidget implements ISlottedRecipeWidget, IJeiInputHand
 
         @Override
         public void onRichTooltip(IRecipeSlotView view, ITooltipBuilder tooltip) {
-            // JEI builds this row from the registered ingredients, ignoring the slot's display overrides.
-            if (previewIcons != null) {
-                tooltip.getLines().replaceAll(line -> line.right().orElse(null) instanceof TagContentTooltipComponent<?>
-                        ? Either.right(previewIcons) : line);
+            // JEI's row only includes the current ingredient type and ignores display overrides.
+            // Supply our combined row even when JEI omits it (e.g. one item and one fluid).
+            tooltip.getLines().removeIf(line -> line.right().orElse(null) instanceof TagContentTooltipComponent<?>);
+            if (previewIcons != null && Internal.getJeiClientConfigs().getClientConfig().isTagContentTooltipEnabled()) {
+                tooltip.add(previewIcons);
             }
 
             // A zero-count outcome still takes its share of the roll, even though JEI cannot display it.
-            boolean singleItem = weights.size() == 1 && weights.values().iterator().next() == yield.getTotalWeight();
-            tooltip.add(CreateRNS.lang().translate(singleItem ? "jei.chance" : "jei.yield_chance", Utils.fancyChanceArg(chance))
+            boolean singleOutcome = weights.size() == 1 && weights.values().iterator().next() == yield.getTotalWeight();
+            tooltip.add(CreateRNS.lang().translate(singleOutcome ? "jei.chance" : "jei.yield_chance", Utils.fancyChanceArg(chance))
                     .style(ChatFormatting.GOLD).component());
-            if (singleItem) return;
+            if (singleOutcome) return;
 
-            view.getDisplayedItemStack().ifPresent(stack -> {
-                long weight = weights.getOrDefault(new StackOutcome(stack.getItem(), stack.getCount()), 0L);
+            view.getDisplayedIngredient().ifPresent(ingredient -> {
+                StackOutcome outcome;
+                boolean fluidOutput = false;
+                if (ingredient.getIngredient() instanceof ItemStack stack) {
+                    outcome = new StackOutcome(Resource.of(stack.getItem()), stack.getCount());
+                } else if (ingredient.getIngredient() instanceof FluidStack stack) {
+                    outcome = new StackOutcome(Resource.of(stack.getFluid()), stack.getAmount());
+                    fluidOutput = true;
+                } else return;
+                long weight = weights.getOrDefault(outcome, 0L);
                 float itemChance = chance * ((float) weight / yield.getTotalWeight());
-                tooltip.add(CreateRNS.lang().translate("jei.item_chance", Utils.fancyChanceArg(itemChance))
+                tooltip.add(CreateRNS.lang().translate(fluidOutput ? "jei.fluid_chance" : "jei.item_chance", Utils.fancyChanceArg(itemChance))
                         .style(ChatFormatting.GOLD).component());
             });
         }

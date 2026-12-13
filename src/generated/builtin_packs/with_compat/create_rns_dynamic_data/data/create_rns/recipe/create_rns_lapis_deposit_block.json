@@ -9,7 +9,7 @@
   },
   "yields": [
     {
-      "items": [
+      "options": [
         {
           "item": "minecraft:cobblestone"
         }
@@ -17,7 +17,7 @@
     },
     {
       "chance": 5.0E-4,
-      "items": [
+      "options": [
         {
           "item": "create_rns:resonant_amethyst"
         }
@@ -28,7 +28,7 @@
     },
     {
       "chance": 0.05,
-      "items": [
+      "options": [
         {
           "item": "minecraft:lapis_lazuli"
         }
@@ -41,7 +41,7 @@
     },
     {
       "chance": 5.0E-4,
-      "items": [
+      "options": [
         {
           "item": "create_rns:resonant_amethyst"
         }
@@ -54,7 +54,7 @@
     },
     {
       "chance": 0.5,
-      "items": [
+      "options": [
         {
           "item": "minecraft:lapis_lazuli"
         }
@@ -66,7 +66,7 @@
       "emi_slot_color": -8031553
     },
     {
-      "items": [
+      "options": [
         {
           "item": "minecraft:tuff"
         },
@@ -84,7 +84,7 @@
     },
     {
       "chance": 0.3,
-      "items": [
+      "options": [
         {
           "item": "create:crimsite"
         },
@@ -106,7 +106,7 @@
     },
     {
       "chance": 0.15,
-      "items": [
+      "options": [
         {
           "item": "minecraft:lapis_lazuli"
         },
@@ -125,7 +125,7 @@
     },
     {
       "chance": 0.06,
-      "items": [
+      "options": [
         {
           "item": "minecraft:redstone",
           "weight": 5

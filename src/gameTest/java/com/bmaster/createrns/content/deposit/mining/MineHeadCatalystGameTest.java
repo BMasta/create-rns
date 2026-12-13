@@ -160,9 +160,9 @@ public class MineHeadCatalystGameTest {
         withCatalyst(helper, catalyst -> {
             var recipe = CodecHelper.assertParses(helper, MiningRecipe.CODEC.codec(), CodecHelper.registries(helper), """
                     {"deposit_block": "minecraft:stone", "yields": [
-                      {"items": [{"item": "diamond"}], "catalysts": ["create_rns_test:required_mine_head"]},
-                      {"items": [{"item": "emerald"}], "catalysts": ["create_rns_test:optional_mine_head"]},
-                      {"items": [{"item": "iron_ingot"}], "catalysts": ["create_rns_test:required_mine_head"]}
+                      {"options": [{"item": "diamond"}], "catalysts": ["create_rns_test:required_mine_head"]},
+                      {"options": [{"item": "emerald"}], "catalysts": ["create_rns_test:optional_mine_head"]},
+                      {"options": [{"item": "iron_ingot"}], "catalysts": ["create_rns_test:required_mine_head"]}
                     ]}
                     """, "required and optional mine head catalyst yields");
             var missing = new CatalystHandler(recipe, Set.of());

@@ -1,0 +1,11 @@
+{
+  "chance_multiplier": 0.0,
+  "optional": true,
+  "requirements": [
+    {
+      "type": "fluid",
+      "fluid": "minecraft:water",
+      "amount": 1
+    }
+  ]
+}

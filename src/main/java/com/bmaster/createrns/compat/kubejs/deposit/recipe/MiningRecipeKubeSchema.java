@@ -2,6 +2,7 @@ package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
 import com.bmaster.createrns.CreateRNS;
 import com.mojang.serialization.Codec;
+import com.mojang.datafixers.util.Either;
 import dev.latvian.mods.kubejs.recipe.RecipeKey;
 import dev.latvian.mods.kubejs.recipe.component.*;
 import dev.latvian.mods.kubejs.recipe.schema.KubeRecipeFactory;
@@ -13,10 +14,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -34,6 +35,7 @@ public class MiningRecipeKubeSchema {
     ));
     // Scripted yields use one ID. Existing datapack recipes can also supply an ordered fallback list.
     private static final RecipeComponent<String> ITEM_ID = StringComponent.STRING.instance();
+    private static final RecipeComponent<String> FLUID_ID = StringComponent.STRING.instance();
     static final CustomObjectRecipeComponent WEIGHTED_ITEM_COMPONENT = new CustomObjectRecipeComponent(List.of(
             new CustomObjectRecipeComponent.Key("item", ITEM_ID.or(ITEM_ID.asList())),
             new CustomObjectRecipeComponent.Key("count", COUNT_COMPONENT, true),
@@ -42,11 +44,18 @@ public class MiningRecipeKubeSchema {
     ));
     static final ListRecipeComponent<String> CATALYSTS_COMPONENT = ListRecipeComponent.create(
             StringComponent.STRING.instance(), false, false, IntBounds.OPTIONAL, Optional.empty());
-    static final ListRecipeComponent<List<CustomObjectRecipeComponent.Value>> YIELD_ITEMS_COMPONENT =
-            ListRecipeComponent.create(WEIGHTED_ITEM_COMPONENT, false, false, IntBounds.DEFAULT, Optional.empty());
+    static final CustomObjectRecipeComponent WEIGHTED_FLUID_COMPONENT = new CustomObjectRecipeComponent(List.of(
+            new CustomObjectRecipeComponent.Key("fluid", FLUID_ID.or(FLUID_ID.asList())),
+            new CustomObjectRecipeComponent.Key("amount", WEIGHT_COMPONENT),
+            new CustomObjectRecipeComponent.Key("weight", WEIGHT_COMPONENT, true),
+            new CustomObjectRecipeComponent.Key("compat", BooleanComponent.BOOLEAN.instance(), true)
+    ));
+    static final ListRecipeComponent<Either<List<CustomObjectRecipeComponent.Value>, List<CustomObjectRecipeComponent.Value>>>
+            YIELD_OPTIONS_COMPONENT = ListRecipeComponent.create(WEIGHTED_ITEM_COMPONENT.or(WEIGHTED_FLUID_COMPONENT),
+                    false, false, IntBounds.DEFAULT, Optional.empty());
     static final CustomObjectRecipeComponent YIELD_COMPONENT = new CustomObjectRecipeComponent(List.of(
             new CustomObjectRecipeComponent.Key("chance", CHANCE_COMPONENT, true),
-            new CustomObjectRecipeComponent.Key("items", YIELD_ITEMS_COMPONENT),
+            new CustomObjectRecipeComponent.Key("options", YIELD_OPTIONS_COMPONENT),
             new CustomObjectRecipeComponent.Key("catalysts", CATALYSTS_COMPONENT, true),
             new CustomObjectRecipeComponent.Key("emi_slot_color", NumberComponent.INT, true)
     ));

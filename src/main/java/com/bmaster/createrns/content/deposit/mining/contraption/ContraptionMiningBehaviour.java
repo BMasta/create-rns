@@ -18,9 +18,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
+import java.util.Set;
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -128,7 +128,7 @@ public class ContraptionMiningBehaviour extends MiningBehaviour {
     public void collect() {
         if (process == null || (equipment == null && !refreshEquipment())) return;
         var spoils = process.collect(stats);
-        for (var s : spoils) equipment.dropItem(s);
+        for (var output : spoils) output.ifItem(equipment::dropItem).ifFluid(equipment::storeFluid);
         if (!spoils.isEmpty()) {
             var level = getLevel();
             assert level != null;

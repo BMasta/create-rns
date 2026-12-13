@@ -104,6 +104,7 @@ public class RNSJEI implements IModPlugin {
             var category = e.getValue();
             reg.addRecipes(category.getRecipeType(), recipes.stream()
                     .filter(rh -> rh.value().getDimension() == dim)
+                    .filter(rh -> rh.value().initialize(level.registryAccess()))
                     .toList());
         }
     }

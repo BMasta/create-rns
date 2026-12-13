@@ -76,7 +76,7 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
         return this;
     }
 
-    @Info("Multiplies the number of items produced by a successful yield while this catalyst is active.")
+    @Info("Multiplies item counts and fluid amounts produced by a successful yield while this catalyst is active.")
     @JSMethod
     public CatalystKubeBuilder countMultiplier(double value) {
         if (!Double.isFinite(value) || value < 0) {
