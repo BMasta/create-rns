@@ -79,6 +79,8 @@
   "create_rns.configuration.largeMiningRadius.tooltip": "Radius in which a miner with a large Mine Head can claim deposit blocks. Radius of 3 results in a 7x7 square mining area with the Mine Head in the middle.\n\n§eWarning: active miners have to be reassembled to apply this setting.",
   "create_rns.configuration.hugeMiningRadius": "Mining Radius (Huge Mine Head)",
   "create_rns.configuration.hugeMiningRadius.tooltip": "Radius in which a miner with a huge Mine Head can claim deposit blocks. Radius of 4 results in a 9x9 square mining area with the Mine Head in the middle.\n\n§eWarning: active miners have to be reassembled to apply this setting.",
+  "create_rns.configuration.minerBearingStressImpact": "Miner Bearing Stress Impact",
+  "create_rns.configuration.minerBearingStressImpact.tooltip": "Stress impact of the Miner Bearing per RPM.",
   "create_rns.configuration.miningSpeed": "Mining Speed",
   "create_rns.configuration.miningSpeed.tooltip": "How many mining operations a miner with no attachments can complete in one hour, at 256 RPM, with one deposit block claimed.",
   "create_rns.configuration.movableDeposits": "Movable Deposits",

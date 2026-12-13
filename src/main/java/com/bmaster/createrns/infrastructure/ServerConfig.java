@@ -11,6 +11,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class ServerConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.DoubleValue MINER_BEARING_STRESS_IMPACT = BUILDER
+            .comment("""
+                     Stress impact of the Miner Bearing per RPM.\
+                    """)
+            .defineInRange("minerBearingStressImpact", 32.0, 0.0, Double.MAX_VALUE);
+
     public static final ModConfigSpec.IntValue MINING_SPEED = BUILDER
             .comment("""
                      How many mining operations a miner with no attachments can complete in one hour,

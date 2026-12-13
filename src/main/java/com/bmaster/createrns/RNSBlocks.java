@@ -1,6 +1,7 @@
 package com.bmaster.createrns;
 
 import com.bmaster.createrns.RNSTags.RNSBlockTags;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadPartBlock;
@@ -48,7 +49,8 @@ public class RNSBlocks {
                     .noOcclusion())
             .transform(axeOrPickaxe())
             .tag(AllTags.AllBlockTags.SAFE_NBT.tag)
-            .onRegister((b) -> BlockStressValues.IMPACTS.register(b, () -> 32))
+            .onRegister((b) -> BlockStressValues.IMPACTS.register(b,
+                    ServerConfig.MINER_BEARING_STRESS_IMPACT::get))
             .onRegister(movementBehaviour(new StabilizedBearingMovementBehaviour()))
             .blockstate((c, p) ->
                     p.directionalBlock(c.get(), AssetLookup.partialBaseModel(c, p)))
