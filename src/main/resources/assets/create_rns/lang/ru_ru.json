@@ -70,6 +70,8 @@
   "create_rns.configuration.infiniteDeposits": "Неиссякаемые месторождения",
   "create_rns.configuration.infiniteDeposits.tooltip": "Является ли количество ресурсов, которое может быть добыто из блока месторождения, бесконечным",
   "create_rns.configuration.maxScanDistance": "Максимальное расстояние обнаружения месторождений",
+  "create_rns.configuration.showFoundDepositsOnMap": "Показывать найденные месторождения на карте",
+  "create_rns.configuration.showFoundDepositsOnMap.tooltip": "Показывать ли найденные месторождения на карте при наличии мода, добавляющего карту. Для применения требуется перезапуск мира.",
   "create_rns.configuration.maxScanDistance.tooltip": "Максимальное расстояние (в чанках), на котором сканер может обнаружить месторождение.",
   "create_rns.configuration.miningDepth": "Глубина зоны раскопки",
   "create_rns.configuration.miningDepth.tooltip": "Насколько далеко вниз шахтёрная штуковина может резервировать блоки месторождения.\n\n§eВнимание: все собранные шахтёрные штуковины необходимо пересобрать, чтобы изменения вступили в силу.",

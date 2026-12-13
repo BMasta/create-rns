@@ -15,6 +15,7 @@ import com.bmaster.createrns.content.deposit.mining.MinerEffectsGenerator;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
 import com.bmaster.createrns.content.deposit.operating.DepositDetectionOutlineRenderer;
 import com.bmaster.createrns.content.deposit.scanning.DepositScannerClientHandler;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
@@ -62,7 +63,9 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn e) {
         DepositDetectionOutlineRenderer.reset();
-        PacketDistributor.sendToServer(FoundDepositsSnapshotC2SPayload.INSTANCE);
+        if (ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) {
+            PacketDistributor.sendToServer(FoundDepositsSnapshotC2SPayload.INSTANCE);
+        }
     }
 
     @SubscribeEvent

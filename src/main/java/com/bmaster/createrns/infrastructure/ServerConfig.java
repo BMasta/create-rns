@@ -74,5 +74,13 @@ public class ServerConfig {
             .defineInRange("maxScanDistance", DepositScannerServerHandler.DEFAULT_SEARCH_RADIUS_CHUNKS,
                     0, Integer.MAX_VALUE);
 
+    public static final ModConfigSpec.BooleanValue SHOW_FOUND_DEPOSITS_ON_MAP = BUILDER
+            .comment("""
+                     Whether found deposits are displayed on the map when a map mod is installed.
+                     Requires a world restart to apply.\
+                    """)
+            .worldRestart()
+            .define("showFoundDepositsOnMap", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 }

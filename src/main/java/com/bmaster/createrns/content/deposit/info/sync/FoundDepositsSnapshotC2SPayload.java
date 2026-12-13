@@ -1,6 +1,7 @@
 package com.bmaster.createrns.content.deposit.info.sync;
 
 import com.bmaster.createrns.CreateRNS;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,6 +27,7 @@ public record FoundDepositsSnapshotC2SPayload() implements CustomPacketPayload {
 
     public static void handle(FoundDepositsSnapshotC2SPayload payload, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
+            if (!ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) return;
             var player = ctx.player();
             if (!(player instanceof ServerPlayer sp)) return;
             PacketDistributor.sendToPlayer(sp, FoundDepositsSnapshotS2CPayload.of(sp.server));

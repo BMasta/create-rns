@@ -3,6 +3,7 @@ package com.bmaster.createrns.compat.map;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSItems;
 import com.bmaster.createrns.RNSTextures;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.simibubi.create.foundation.gui.RemovedGuiUtils;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -29,10 +30,11 @@ public class RNSMapToggleRenderer {
     }
 
     public static boolean isOverlayEnabled() {
-        return overlayEnabled;
+        return ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get() && overlayEnabled;
     }
 
     public static void render(GuiGraphics gui, Screen screen, int mouseX, int mouseY, ToggleLocation location) {
+        if (!ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) return;
         int x = location.resolveX(screen.width);
         int y = location.resolveY(screen.height);
 
@@ -49,6 +51,7 @@ public class RNSMapToggleRenderer {
     }
 
     public static boolean handleClick(double mouseX, double mouseY, int button, Screen screen, ToggleLocation location) {
+        if (!ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) return false;
         int x = location.resolveX(screen.width);
         int y = location.resolveY(screen.height);
         if (button != 0 || !isHovered(mouseX, mouseY, x, y)) return false;

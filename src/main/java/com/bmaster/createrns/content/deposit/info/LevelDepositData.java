@@ -3,6 +3,7 @@ package com.bmaster.createrns.content.deposit.info;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.info.ServerDepositLocation.CachedData;
 import com.bmaster.createrns.content.deposit.info.sync.FoundDepositsClearS2CPayload;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -78,7 +79,9 @@ public class LevelDepositData implements INBTSerializable<CompoundTag> {
             CreateRNS.LOGGER.debug("Forgot {} at {}", d.getKey().location(), d.getLocationStr());
         }
         foundDeposits.clear();
-        PacketDistributor.sendToAllPlayers(new FoundDepositsClearS2CPayload(level.dimension()));
+        if (ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) {
+            PacketDistributor.sendToAllPlayers(new FoundDepositsClearS2CPayload(level.dimension()));
+        }
     }
 
     @Override

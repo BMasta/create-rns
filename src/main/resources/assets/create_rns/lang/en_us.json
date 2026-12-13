@@ -70,6 +70,8 @@
   "create_rns.configuration.infiniteDeposits": "Infinite Deposits",
   "create_rns.configuration.infiniteDeposits.tooltip": "Whether deposits never run out of resources.",
   "create_rns.configuration.maxScanDistance": "Maximum Scanning Distance",
+  "create_rns.configuration.showFoundDepositsOnMap": "Show Found Deposits on the Map",
+  "create_rns.configuration.showFoundDepositsOnMap.tooltip": "Whether found deposits are displayed on the map when a map mod is installed. Requires a world restart to apply.",
   "create_rns.configuration.maxScanDistance.tooltip": "Maximum scanning distance of the Deposit Scanner in chunks.",
   "create_rns.configuration.miningDepth": "Mining Depth",
   "create_rns.configuration.miningDepth.tooltip": "How many blocks deep can a miner claim deposit blocks.\n\n§eWarning: active miners have to be reassembled to apply this setting.",
