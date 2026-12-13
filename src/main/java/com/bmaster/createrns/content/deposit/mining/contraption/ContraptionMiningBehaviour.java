@@ -119,7 +119,7 @@ public class ContraptionMiningBehaviour extends MiningBehaviour {
     public void collect() {
         if (process == null || (equipment == null && !refreshEquipment())) return;
         var spoils = process.collect(stats);
-        for (var s : spoils) equipment.dropItem(s);
+        for (var output : spoils) output.ifItem(equipment::dropItem).ifFluid(equipment::storeFluid);
         if (!spoils.isEmpty()) {
             var level = getLevel();
             assert level != null;

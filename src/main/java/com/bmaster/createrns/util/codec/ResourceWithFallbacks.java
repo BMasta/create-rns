@@ -121,8 +121,12 @@ public abstract class ResourceWithFallbacks<T> {
         }
 
         if (lenient && resolved == null) resolved = emptyFallbackValue();
-        if (resolved == null) {
-            if (report.isEmpty()) CreateRNS.LOGGER.error("No {} resources or tags specified", resourceName);
+        if (!lenient && (resolved == null || resolved == emptyFallbackValue())) {
+            if (resolved != null) {
+                report.add("Resolved " + resourceName + " resource is empty: "
+                        + originalEntries.stream().map(ResourceOrTagLocation::encode).toList());
+            }
+            if (report.isEmpty()) report.add("No " + resourceName + " resources or tags specified");
             for (var line : report) CreateRNS.LOGGER.error(line);
             return false;
         }

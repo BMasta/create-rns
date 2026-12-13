@@ -1,6 +1,6 @@
 package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
-import com.bmaster.createrns.content.deposit.mining.recipe.Yield.WeightedItemStack;
+import com.bmaster.createrns.content.deposit.mining.recipe.WeightedResourceStack;
 import com.mojang.datafixers.util.Either;
 import dev.latvian.mods.kubejs.recipe.RecipeKey;
 import dev.latvian.mods.kubejs.recipe.component.*;
@@ -33,7 +33,7 @@ public class MiningRecipeKubeSchema {
     private static final RecipeKey<Either<String, String[]>> WEIGHTED_ITEM_IDS =
             StringComponent.ANY.or(StringComponent.ANY.asArray()).key("item");
     private static final RecipeKey<Integer> WEIGHTED_ITEM_COUNT =
-            NumberComponent.intRange(1, WeightedItemStack.MAX_COUNT).key("count").optional(DEFAULT_COUNT);
+            NumberComponent.intRange(1, WeightedResourceStack.MAX_COUNT).key("count").optional(DEFAULT_COUNT);
     private static final RecipeKey<Boolean> WEIGHTED_ITEM_COMPAT =
             BooleanComponent.BOOLEAN.key("compat").optional(false);
     private static final RecipeKey<Integer> WEIGHTED_ITEM_WEIGHT =
@@ -41,17 +41,30 @@ public class MiningRecipeKubeSchema {
     static final RecipeComponentBuilder WEIGHTED_ITEM_COMPONENT =
             RecipeComponent.builder(WEIGHTED_ITEM_IDS, WEIGHTED_ITEM_COUNT, WEIGHTED_ITEM_WEIGHT, WEIGHTED_ITEM_COMPAT);
 
+    private static final RecipeKey<Either<String, String[]>> WEIGHTED_FLUID_IDS =
+            StringComponent.ANY.or(StringComponent.ANY.asArray()).key("fluid");
+    private static final RecipeKey<Integer> WEIGHTED_FLUID_AMOUNT =
+            NumberComponent.intRange(1, Integer.MAX_VALUE).key("amount");
+    private static final RecipeKey<Integer> WEIGHTED_FLUID_WEIGHT =
+            NumberComponent.intRange(1, Integer.MAX_VALUE).key("weight").optional(DEFAULT_WEIGHT);
+    private static final RecipeKey<Boolean> WEIGHTED_FLUID_COMPAT =
+            BooleanComponent.BOOLEAN.key("compat").optional(false);
+    static final RecipeComponentBuilder WEIGHTED_FLUID_COMPONENT =
+            RecipeComponent.builder(WEIGHTED_FLUID_IDS, WEIGHTED_FLUID_AMOUNT, WEIGHTED_FLUID_WEIGHT, WEIGHTED_FLUID_COMPAT);
+
     static final ArrayRecipeComponent<String> CATALYSTS_COMPONENT = StringComponent.NON_EMPTY.asArray();
-    static final ArrayRecipeComponent<RecipeComponentBuilderMap> YIELD_ITEMS_COMPONENT = WEIGHTED_ITEM_COMPONENT.asArray();
+    static final ArrayRecipeComponent<Either<RecipeComponentBuilderMap, RecipeComponentBuilderMap>> YIELD_OPTIONS_COMPONENT =
+            WEIGHTED_ITEM_COMPONENT.or(WEIGHTED_FLUID_COMPONENT).asArray();
     private static final RecipeKey<Float> YIELD_CHANCE =
             NumberComponent.floatRange(0, 1).key("chance").optional(1F);
-    private static final RecipeKey<RecipeComponentBuilderMap[]> YIELD_ITEMS = YIELD_ITEMS_COMPONENT.key("items");
+    private static final RecipeKey<Either<RecipeComponentBuilderMap, RecipeComponentBuilderMap>[]> YIELD_OPTIONS =
+            YIELD_OPTIONS_COMPONENT.key("options");
     private static final RecipeKey<String[]> YIELD_CATALYSTS =
             CATALYSTS_COMPONENT.key("catalysts").optional(new String[0]);
     private static final RecipeKey<Integer> YIELD_EMI_SLOT_COLOR =
             NumberComponent.INT.key("emi_slot_color").optional(0);
     static final RecipeComponentBuilder YIELD_COMPONENT =
-            RecipeComponent.builder(YIELD_ITEMS, YIELD_CHANCE, YIELD_CATALYSTS, YIELD_EMI_SLOT_COLOR);
+            RecipeComponent.builder(YIELD_OPTIONS, YIELD_CHANCE, YIELD_CATALYSTS, YIELD_EMI_SLOT_COLOR);
     static final ArrayRecipeComponent<RecipeComponentBuilderMap> YIELDS_COMPONENT = YIELD_COMPONENT.asArray();
 
     static final RecipeKey<String> DEPOSIT_BLOCK = StringComponent.ID.key("deposit_block")
@@ -105,16 +118,25 @@ public class MiningRecipeKubeSchema {
         return item;
     }
 
+    static RecipeComponentBuilderMap weightedFluid(String id, int amount, int weight) {
+        var fluid = new RecipeComponentBuilderMap(WEIGHTED_FLUID_COMPONENT);
+        fluid.put(WEIGHTED_FLUID_IDS, Either.left(id));
+        fluid.put(WEIGHTED_FLUID_AMOUNT, amount);
+        if (weight != DEFAULT_WEIGHT) fluid.put(WEIGHTED_FLUID_WEIGHT, weight);
+        fluid.put(WEIGHTED_FLUID_COMPAT, false);
+        return fluid;
+    }
+
     static RecipeComponentBuilderMap yield(
             float chance,
-            RecipeComponentBuilderMap[] items,
+            Either<RecipeComponentBuilderMap, RecipeComponentBuilderMap>[] options,
             String[] catalysts,
             @Nullable Integer emiSlotColor
     ) {
         var yield = new RecipeComponentBuilderMap(YIELD_COMPONENT);
         if (chance != 1F)
             yield.put(YIELD_CHANCE, chance);
-        yield.put(YIELD_ITEMS, items);
+        yield.put(YIELD_OPTIONS, options);
         if (catalysts.length > 0)
             yield.put(YIELD_CATALYSTS, catalysts);
         if (emiSlotColor != null)

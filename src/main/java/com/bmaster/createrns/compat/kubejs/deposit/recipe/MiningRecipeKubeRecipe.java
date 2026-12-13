@@ -86,7 +86,7 @@ public class MiningRecipeKubeRecipe extends RecipeJS {
     public MiningRecipeKubeRecipe yield(Consumer<YieldKubeBuilder> yield) {
         var builder = new YieldKubeBuilder();
         yield.accept(builder);
-        if (!builder.hasItems()) return this;
+        if (!builder.hasOptions()) return this;
 
         var yields = getValue(MiningRecipeKubeSchema.YIELDS);
         var nextYield = builder.build();

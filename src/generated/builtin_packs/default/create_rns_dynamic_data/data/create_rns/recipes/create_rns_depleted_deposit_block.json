@@ -3,7 +3,7 @@
   "deposit_block": "create_rns:depleted_deposit_block",
   "yields": [
     {
-      "items": [
+      "options": [
         {
           "item": "minecraft:cobblestone"
         }

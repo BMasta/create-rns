@@ -2,6 +2,7 @@ package com.bmaster.createrns.content.deposit.mining;
 
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.util.ISidedNBTSerializable;
+import com.bmaster.createrns.util.Resource;
 import com.bmaster.createrns.util.Utils;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -11,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -26,6 +28,7 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
     public long consumedResources = 0;
     public final PerDepositResourceStat remainingResources = new PerDepositResourceStat();
     public final Object2LongOpenHashMap<Item> minedItems = new Object2LongOpenHashMap<>();
+    public final Object2LongOpenHashMap<Fluid> minedFluids = new Object2LongOpenHashMap<>();
 
     private long uptimeTicks = 0;
     private long idleTicks = 0;
@@ -65,6 +68,7 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
         consumedResources = 0;
         remainingResources.clear();
         minedItems.clear();
+        minedFluids.clear();
     }
 
     public long getTotalRemainingResources() {
@@ -76,17 +80,12 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
         return total;
     }
 
-    public LinkedHashMap<Item, Float> getRates(MiningProcess process) {
-        double hrs = (double) (uptimeTicks + idleTicks) / (SharedConstants.TICKS_PER_MINUTE * 60);
-        return getEstimatedRates(process, 0).entrySet().stream().collect(Collectors.toMap(
-                Map.Entry::getKey,
-                e -> {
-                    if (hrs <= 0) return 0f;
-                    return (float) (minedItems.getOrDefault(e.getKey(), 0) / hrs);
-                },
-                Float::sum,
-                LinkedHashMap::new
-        ));
+    public LinkedHashMap<Resource, Float> getRates(MiningProcess process) {
+        double hours = (double) (uptimeTicks + idleTicks) / (SharedConstants.TICKS_PER_MINUTE * 60);
+        var rates = getEstimatedRates(process, 0);
+        rates.replaceAll((resource, unused) -> hours <= 0 ? 0f
+                : (float) (resource.map(minedItems::getLong, minedFluids::getLong) / hours));
+        return rates;
     }
 
     public List<Holder<CatalystRequirementSet>> getActiveCRSes(MiningProcess process) {
@@ -98,42 +97,31 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
                 .toList();
     }
 
-    public LinkedHashMap<Item, Float> getEstimatedRates(MiningProcess process, int progressPerTick) {
-        var rates = new Object2FloatOpenHashMap<Item>();
-
+    /** Expected items or mB per hour, before storage overflow is discarded. Items are listed before fluids. */
+    public LinkedHashMap<Resource, Float> getEstimatedRates(MiningProcess process, int progressPerTick) {
+        var rates = new Object2FloatOpenHashMap<Resource>();
         float uptime = (float) getUptime().orElse(1d);
-
         for (var ip : process.innerProcesses) {
             var yields = ip.recipe.getYields();
-            for (int i = 0; i < yields.size(); ++i) {
-                var y = yields.get(i);
+            for (int i = 0; i < yields.size(); i++) {
+                var yield = yields.get(i);
                 var effects = ip.catalystHandler.getCurrentCatalystEffects(i);
-                float chance = Math.min(y.chance * effects.chanceMult(), 1f);
+                float chance = Math.min(yield.chance * effects.chanceMult(), 1f);
                 if (chance <= 0f) continue;
-                for (var wis : y.items) {
-                    float count = wis.scaledCount(effects.countMult());
-                    float rate = count * chance * wis.weight / y.getTotalWeight() * uptime / ip.maxProgress;
-                    rates.addTo(wis.item, rate);
+                for (var option : yield.options) {
+                    float quantity = option.scaledQuantity(effects.countMult());
+                    float rate = quantity * chance * ((float) option.weight / yield.getTotalWeight()) * uptime / ip.maxProgress;
+                    rates.addTo(option.resource(), rate);
                 }
             }
         }
-
-        var progressPerHour = 60 * SharedConstants.TICKS_PER_MINUTE * progressPerTick;
+        float progressPerHour = 60f * SharedConstants.TICKS_PER_MINUTE * progressPerTick;
         return rates.object2FloatEntrySet().stream()
-                .sorted((first, second) -> {
-                    float firstRate = first.getFloatValue();
-                    float secondRate = second.getFloatValue();
-                    // First sort by rate
-                    if (firstRate != secondRate) return -Float.compare(firstRate, secondRate);
-                    // Then by item id
-                    var firstId = ForgeRegistries.ITEMS.getKey(first.getKey());
-                    var secondId = ForgeRegistries.ITEMS.getKey(second.getKey());
-                    if (firstId == null) return secondId == null ? 0 : 1;
-                    if (secondId == null) return -1;
-                    return firstId.toString().compareToIgnoreCase(secondId.toString());
-                })
+                .sorted(Comparator.comparing((Map.Entry<Resource, Float> entry) -> entry.getKey().isFluid())
+                        .thenComparing(Map.Entry.<Resource, Float>comparingByValue().reversed())
+                        .thenComparing(entry -> entry.getKey().id().toString()))
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getFloatValue() * progressPerHour,
-                        (a, b) -> b, LinkedHashMap::new));
+                        Float::sum, LinkedHashMap::new));
     }
 
     @Override
@@ -159,6 +147,12 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
                     e.getLongValue());
         }
         tag.put("mined_items", minedItemsTag);
+
+        var minedFluidsTag = new CompoundTag();
+        for (var entry : minedFluids.object2LongEntrySet()) {
+            minedFluidsTag.putLong(Objects.requireNonNull(ForgeRegistries.FLUIDS.getKey(entry.getKey())).toString(), entry.getLongValue());
+        }
+        tag.put("mined_fluids", minedFluidsTag);
 
         return tag;
     }
@@ -187,6 +181,11 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
             var item = Utils.registryEntryFromString(ForgeRegistries.ITEMS, itemIdString);
             if (item == null) continue;
             minedItems.put(item, minedItemsTag.getLong(itemIdString));
+        }
+        var minedFluidsTag = tag.getCompound("mined_fluids");
+        for (var id : minedFluidsTag.getAllKeys()) {
+            var fluid = Utils.registryEntryFromString(ForgeRegistries.FLUIDS, id);
+            if (fluid != null) minedFluids.put(fluid, minedFluidsTag.getLong(id));
         }
     }
 

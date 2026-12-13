@@ -101,7 +101,7 @@ Default: `1`
 ### `item(id)` / `item(id, weight)`
 ### `itemStack(id, count)` / `itemStack(id, count, weight)`
 Adds an item to this yield. If a tag is provided, picks the first available item with this tag.
-When multiple items are added to the same yield, one of them is rolled by weight (items with higher weight are picked more often).
+When multiple items or fluids are added to the same yield, one output is rolled by weight (options with higher weight are picked more often).
 
 ***IMPORTANT!*** Item tags do not have the same level of validation as items.
 If you specify a non-existent or empty tag, KubeJS will not report any errors, but the recipe will still be invalidated.
@@ -110,12 +110,23 @@ If you specify a non-existent or empty tag, KubeJS will not report any errors, b
 * `count`: integer from `1` to `99` inclusive (default: `1`)
 * `weight`: positive integer (default: `1`)
 
+### `fluidStack(id, amount)` / `fluidStack(id, amount, weight)`
+Adds a fluid to this yield. If a tag is provided, picks the first available fluid with this tag.
+When multiple items or fluids are added to the same yield, one output is rolled by weight (options with higher weight are picked more often).
+
+***IMPORTANT!*** Fluid tags do not have the same level of validation as fluids.
+If you specify a non-existent or empty tag, KubeJS will not report any errors, but the recipe will still be invalidated.
+
+* `id`: a fluid id or fluid tag such as `minecraft:water` or `#minecraft:water`
+* `amount`: positive integer in mB
+* `weight`: positive integer (default: `1`)
+
 ### `catalyst(id)` (optional)
 Attaches a catalyst to this yield.
 Depending on the catalyst configuration, the effects of a catalyst can be:
 1. Disables the yield when not active
 2. Multiplies the chance of getting a yield when active
-3. Multiplies the number of produced items when active
+3. Multiplies item counts and fluid amounts when active
 
 * `id`: id of an existing catalyst such as `create_rns:overclock`.
 
@@ -212,8 +223,8 @@ Multiplies the chance of producing a yield while the catalyst is active. The cha
 Default: `1`.
 
 ### `countMultiplier(value)` (optional)
-Multiplies the number of produced items while the catalyst is active.
-The number of produced items of the same type is capped at 99.
+Multiplies item counts and fluid amounts while the catalyst is active.
+Each item stack is capped at 99 items, each fluid stack is capped at `2,147,483,647` mB.
 
 * `value`: finite decimal greater than or equal to `0` (default `1`)
 

@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
 import java.util.List;
 
 @MethodsReturnNonnullByDefault
@@ -108,9 +109,16 @@ public class MiningRecipe implements Recipe<Container> {
 
     public boolean initialize(RegistryAccess access) {
         if (!isInitialized) {
-            yields = yields.stream()
-                    .filter(y -> y.initialize(access))
-                    .toList();
+            var resolved = new ArrayList<Yield>();
+            for (var yield : yields) {
+                if (!yield.initialize(access)) {
+                    yields = List.of();
+                    isInitialized = true;
+                    return false;
+                }
+                if (!yield.options.isEmpty()) resolved.add(yield);
+            }
+            yields = List.copyOf(resolved);
             isInitialized = true;
         }
         return !yields.isEmpty();

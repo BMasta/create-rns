@@ -1,6 +1,7 @@
 package com.bmaster.createrns.data.deposit;
 
-import com.bmaster.createrns.content.deposit.mining.recipe.Yield.WeightedItemStack;
+import com.bmaster.createrns.content.deposit.mining.recipe.WeightedResourceStack;
+import com.bmaster.createrns.data.deposit.DepositResources.WeightedFluidStackEntry;
 import com.bmaster.createrns.data.deposit.DepositResources.WeightedItemStackEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +15,7 @@ import java.util.function.UnaryOperator;
 @ParametersAreNonnullByDefault
 public class YieldBuilder {
     public final List<WeightedItemStackEntry> items = new ArrayList<>();
+    public final List<WeightedFluidStackEntry> fluids = new ArrayList<>();
     public final List<ResourceLocation> catalysts = new ArrayList<>();
 
     public float chance = 1;
@@ -26,7 +28,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder item(String candidateId) {
-        return addItemStack(List.of(candidateId), 1, WeightedItemStack.DEFAULT_WEIGHT, false);
+        return addItemStack(List.of(candidateId), 1, WeightedResourceStack.DEFAULT_WEIGHT, false);
     }
 
     public YieldBuilder item(String candidateId, int weight) {
@@ -34,7 +36,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder item(List<String> candidateIds) {
-        return addItemStack(candidateIds, 1, WeightedItemStack.DEFAULT_WEIGHT, false);
+        return addItemStack(candidateIds, 1, WeightedResourceStack.DEFAULT_WEIGHT, false);
     }
 
     public YieldBuilder item(List<String> candidateIds, int weight) {
@@ -42,7 +44,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder itemStack(String candidateId, int count) {
-        return addItemStack(List.of(candidateId), count, WeightedItemStack.DEFAULT_WEIGHT, false);
+        return addItemStack(List.of(candidateId), count, WeightedResourceStack.DEFAULT_WEIGHT, false);
     }
 
     public YieldBuilder itemStack(String candidateId, int count, int weight) {
@@ -50,7 +52,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder itemStack(List<String> candidateIds, int count) {
-        return addItemStack(candidateIds, count, WeightedItemStack.DEFAULT_WEIGHT, false);
+        return addItemStack(candidateIds, count, WeightedResourceStack.DEFAULT_WEIGHT, false);
     }
 
     public YieldBuilder itemStack(List<String> candidateIds, int count, int weight) {
@@ -58,7 +60,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder compatItem(String candidateId) {
-        return addItemStack(List.of(candidateId), 1, WeightedItemStack.DEFAULT_WEIGHT, true);
+        return addItemStack(List.of(candidateId), 1, WeightedResourceStack.DEFAULT_WEIGHT, true);
     }
 
     public YieldBuilder compatItem(String candidateId, int weight) {
@@ -66,7 +68,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder compatItem(List<String> candidateIds) {
-        return addItemStack(candidateIds, 1, WeightedItemStack.DEFAULT_WEIGHT, true);
+        return addItemStack(candidateIds, 1, WeightedResourceStack.DEFAULT_WEIGHT, true);
     }
 
     public YieldBuilder compatItem(List<String> candidateIds, int weight) {
@@ -74,7 +76,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder compatItemStack(String candidateId, int count) {
-        return addItemStack(List.of(candidateId), count, WeightedItemStack.DEFAULT_WEIGHT, true);
+        return addItemStack(List.of(candidateId), count, WeightedResourceStack.DEFAULT_WEIGHT, true);
     }
 
     public YieldBuilder compatItemStack(String candidateId, int count, int weight) {
@@ -82,7 +84,7 @@ public class YieldBuilder {
     }
 
     public YieldBuilder compatItemStack(List<String> candidateIds, int count) {
-        return addItemStack(candidateIds, count, WeightedItemStack.DEFAULT_WEIGHT, true);
+        return addItemStack(candidateIds, count, WeightedResourceStack.DEFAULT_WEIGHT, true);
     }
 
     public YieldBuilder compatItemStack(List<String> candidateIds, int count, int weight) {
@@ -90,8 +92,8 @@ public class YieldBuilder {
     }
 
     private YieldBuilder addItemStack(List<String> candidateIds, int count, int weight, boolean compat) {
-        if (count < 1 || count > WeightedItemStack.MAX_COUNT) {
-            throw new IllegalArgumentException("Yield item count must be between 1 and " + WeightedItemStack.MAX_COUNT);
+        if (count < 1 || count > WeightedResourceStack.MAX_COUNT) {
+            throw new IllegalArgumentException("Yield item count must be between 1 and " + WeightedResourceStack.MAX_COUNT);
         }
         if (weight <= 0) throw new IllegalArgumentException("Yield item weight must be positive");
         items.add(new WeightedItemStackEntry(candidateIds, count, weight, compat));
@@ -105,6 +107,45 @@ public class YieldBuilder {
         if (parsedId == null) throw new IllegalArgumentException("Invalid catalyst id: " + catalyst);
 
         catalysts.add(parsedId);
+        return this;
+    }
+
+    public YieldBuilder fluid(String candidateId, int amount) {
+        return addFluidStack(List.of(candidateId), amount, WeightedResourceStack.DEFAULT_WEIGHT, false);
+    }
+
+    public YieldBuilder fluid(String candidateId, int amount, int weight) {
+        return addFluidStack(List.of(candidateId), amount, weight, false);
+    }
+
+    public YieldBuilder fluid(List<String> candidateIds, int amount) {
+        return addFluidStack(candidateIds, amount, WeightedResourceStack.DEFAULT_WEIGHT, false);
+    }
+
+    public YieldBuilder fluid(List<String> candidateIds, int amount, int weight) {
+        return addFluidStack(candidateIds, amount, weight, false);
+    }
+
+    public YieldBuilder compatFluid(String candidateId, int amount) {
+        return addFluidStack(List.of(candidateId), amount, WeightedResourceStack.DEFAULT_WEIGHT, true);
+    }
+
+    public YieldBuilder compatFluid(String candidateId, int amount, int weight) {
+        return addFluidStack(List.of(candidateId), amount, weight, true);
+    }
+
+    public YieldBuilder compatFluid(List<String> candidateIds, int amount) {
+        return addFluidStack(candidateIds, amount, WeightedResourceStack.DEFAULT_WEIGHT, true);
+    }
+
+    public YieldBuilder compatFluid(List<String> candidateIds, int amount, int weight) {
+        return addFluidStack(candidateIds, amount, weight, true);
+    }
+
+    private YieldBuilder addFluidStack(List<String> candidateIds, int amount, int weight, boolean compat) {
+        if (amount <= 0) throw new IllegalArgumentException("Yield fluid amount must be positive");
+        if (weight <= 0) throw new IllegalArgumentException("Yield fluid weight must be positive");
+        fluids.add(new WeightedFluidStackEntry(candidateIds, amount, weight, compat));
         return this;
     }
 

@@ -8,6 +8,7 @@ import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipe;
 import com.bmaster.createrns.content.deposit.mining.recipe.Yield;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.util.FlexibleLayoutHelper;
+import com.bmaster.createrns.util.ResourceStack;
 import com.bmaster.createrns.util.Utils;
 import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -23,6 +24,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IJeiHelpers;
+import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
@@ -112,17 +114,17 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
 
         if (EMI_LOADED) {
             var slots = recipe.getYields().stream()
-                    .flatMap(y -> y.items.stream().map(i -> new MinerOutput(y, i))).toList();
+                    .flatMap(y -> y.options.stream().map(option -> new MinerOutput(y, option.stack(), option.weight))).toList();
             var slotBGs = new Int2ObjectOpenHashMap<TintedDrawable>();
             var layout = new FlexibleLayoutHelper(
                     slots.size(), YIELD_ROWS, 18, 18, 0,
                     FlexibleLayoutHelper.Anchor.CENTER, FlexibleLayoutHelper.Anchor.START);
 
             for (var slot : slots) {
-                builder.addSlot(RecipeIngredientRole.OUTPUT, 124 + layout.getX(), 6 + layout.getY())
+                var output = builder.addSlot(RecipeIngredientRole.OUTPUT, 124 + layout.getX(), 6 + layout.getY())
                         .setBackground(slotBGs.computeIfAbsent(slot.bgColor, c -> new TintedDrawable(SLOT, c)), -1, -1)
-                        .addRichTooltipCallback(addStochasticTooltip(slot))
-                        .addItemStack(slot.stack);
+                        .addRichTooltipCallback(addStochasticTooltip(slot));
+                slot.stack.ifItem(output::addItemStack).ifFluid(fluid -> output.addIngredient(ForgeTypes.FLUID_STACK, fluid));
                 layout.next();
             }
             return;
@@ -131,13 +133,14 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
         for (var yield : recipe.getYields()) {
             var slot = builder.addSlot(RecipeIngredientRole.OUTPUT)
                     .setBackground(SLOT, -1, -1)
+                    .setFluidRenderer(1, false, 16, 16) // Full icons with the actual amount in the tooltip.
                     .setSlotName(SCROLL_GROUP)
                     .addRichTooltipCallback((view, tooltip) -> {
                         var callback = outputTooltips.get(view);
                         if (callback != null) callback.onRichTooltip(view, tooltip);
                     });
             for (var outcome : CatalystPreviewWidget.weightsByStack(yield, 1d).keySet()) {
-                slot.addItemStack(outcome.stack());
+                slot.addTypedIngredient(outcome.typed(helpers.getIngredientManager()));
             }
         }
     }
@@ -214,17 +217,15 @@ public class MiningRecipeCategory extends CreateRecipeCategory<MiningRecipe> {
     }
 
     protected static class MinerOutput {
-        public final ItemStack stack;
-        public final int itemsInGroup;
+        public final ResourceStack stack;
         public final float weightRatio;
         public final float chance;
         public final int bgColor;
         public final List<Holder<CatalystRequirementSet>> crsList;
 
-        public MinerOutput(Yield yield, Yield.WeightedItemStack wis) {
-            this.stack = wis.itemStack();
-            this.itemsInGroup = yield.items.size();
-            this.weightRatio = (float) wis.weight / yield.getTotalWeight();
+        public MinerOutput(Yield yield, ResourceStack stack, int weight) {
+            this.stack = stack;
+            this.weightRatio = (float) weight / yield.getTotalWeight();
             this.chance = yield.chance;
             this.bgColor = yield.emiSlotColor;
             this.crsList = yield.getCRSes();

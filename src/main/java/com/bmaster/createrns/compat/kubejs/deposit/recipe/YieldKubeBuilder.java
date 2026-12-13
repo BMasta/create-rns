@@ -1,6 +1,7 @@
 package com.bmaster.createrns.compat.kubejs.deposit.recipe;
 
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
+import com.mojang.datafixers.util.Either;
 import dev.latvian.mods.kubejs.recipe.component.RecipeComponentBuilderMap;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -18,7 +19,7 @@ public class YieldKubeBuilder {
     private static final int RGB_STRING_LENGTH = 7;
     private static final long OPAQUE_ARGB_MASK = 0xFF000000L;
 
-    private final List<RecipeComponentBuilderMap> items = new ArrayList<>();
+    private final List<Either<RecipeComponentBuilderMap, RecipeComponentBuilderMap>> options = new ArrayList<>();
     private final List<String> catalysts = new ArrayList<>();
 
     private float chance = 1;
@@ -50,6 +51,16 @@ public class YieldKubeBuilder {
         return addItemStack(itemOrTagId, count, weight);
     }
 
+    @Info("Adds a fluid stack with the default weight of 1. Passing a fluid tag picks the first available fluid.")
+    public YieldKubeBuilder fluidStack(String fluidId, int amount) {
+        return addFluidStack(fluidId, amount, DEFAULT_WEIGHT);
+    }
+
+    @Info("Adds a fluid stack with configurable weight. Passing a fluid tag picks the first available fluid.")
+    public YieldKubeBuilder fluidStack(String fluidId, int amount, int weight) {
+        return addFluidStack(fluidId, amount, weight);
+    }
+
     @Info("Requires the specified catalyst requirement set for this yield.")
     public YieldKubeBuilder catalyst(String catalyst) {
         var parsed = ResourceLocation.tryParse(catalyst);
@@ -75,16 +86,17 @@ public class YieldKubeBuilder {
         return this;
     }
 
-    boolean hasItems() {
-        return !items.isEmpty();
+    boolean hasOptions() {
+        return !options.isEmpty();
     }
 
+    @SuppressWarnings("unchecked")
     RecipeComponentBuilderMap build() {
-        if (items.isEmpty()) throw new IllegalStateException("Yield must define at least one item");
+        if (!hasOptions()) throw new IllegalStateException("Yield must define at least one item or fluid");
 
         return MiningRecipeKubeSchema.yield(
                 chance,
-                items.toArray(RecipeComponentBuilderMap[]::new),
+                options.toArray(Either[]::new),
                 catalysts.toArray(String[]::new),
                 emiSlotColor != 0 ? emiSlotColor : null
         );
@@ -93,7 +105,14 @@ public class YieldKubeBuilder {
     private YieldKubeBuilder addItemStack(String itemOrTagId, int count, int weight) {
         var parsed = ResourceOrTagLocation.tryParse(itemOrTagId);
         var id = parsed == null ? itemOrTagId : parsed.encode();
-        items.add(MiningRecipeKubeSchema.weightedItem(id, count, weight));
+        options.add(Either.left(MiningRecipeKubeSchema.weightedItem(id, count, weight)));
+        return this;
+    }
+
+    private YieldKubeBuilder addFluidStack(String fluidId, int amount, int weight) {
+        var parsed = ResourceOrTagLocation.tryParse(fluidId);
+        var id = parsed == null ? fluidId : parsed.encode();
+        options.add(Either.right(MiningRecipeKubeSchema.weightedFluid(id, amount, weight)));
         return this;
     }
 

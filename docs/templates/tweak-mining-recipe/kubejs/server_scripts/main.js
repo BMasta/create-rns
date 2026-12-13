@@ -33,6 +33,11 @@ ServerEvents.recipes(event => {
       .catalyst('create_rns:overclock'))
     // Using the variable defined at the top.
     .yield(nuggetYield)
+    // Yield can select between items and fluids
+    .yield(y => y
+        .chance(0.05)
+        .item('minecraft:clay_ball', 3)
+        .fluidStack('#minecraft:water', 250, 2))
     .yield(y => y
       .chance(0.05)
       .item('minecraft:raw_iron')

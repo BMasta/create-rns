@@ -17,6 +17,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.FluidTags;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -32,6 +35,69 @@ public class MiningRecipeKubeRecipeGameTest {
     @GameTest(template = "empty16x16")
     public void builderEmissionScenarios(GameTestHelper helper) {
         RNSKubeJSBuilderTestRunner.runAll(helper, MiningRecipeKubeRecipeGameTest.class);
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void fluidAndMixedYieldsSurviveBuilderSerialization(RNSKubeJSBuilderTestContext context) {
+        var recipe = context.miningRecipe("fluid_outputs").block(VALID_DEPOSIT_BLOCK)
+                .yield(y -> y.fluidStack("minecraft:water", 250))
+                .yield(y -> y.itemStack("minecraft:diamond", 2, 3).fluidStack("minecraft:lava", 1000, 2));
+        var parsed = parseRecipe(context.helper(), serialize(recipe), "fluid and mixed outputs");
+        context.helper().assertTrue(parsed.initialize(context.helper().raw().getLevel().registryAccess()),
+                "Fluid-only and mixed yields initialize");
+        var first = parsed.getYields().get(0);
+        context.helper().assertTrue(first.options.stream().allMatch(option -> option.resource().isFluid()), "Fluid-only yield has no items");
+        context.helper().assertValueEqual(first.options.get(0).resource().fluid().orElseThrow(), Fluids.WATER, "Fluid ID resolves");
+        context.helper().assertValueEqual(first.options.get(0).quantity, 250, "Amount is serialized in mB");
+        context.helper().assertValueEqual(first.options.get(0).weight, 1, "Default fluid weight");
+        var mixed = parsed.getYields().get(parsed.getYields().size() - 1);
+        context.helper().assertValueEqual(mixed.options.get(0).quantity, 2, "Existing item-stack builder remains supported");
+        context.helper().assertValueEqual(mixed.getTotalWeight(), 5L, "Mixed builder shares weights across output types");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void invalidFluidOutputsFailRecipeValidation(RNSKubeJSBuilderTestContext context) {
+        var missing = serialize(context.miningRecipe("missing_fluid").block(VALID_DEPOSIT_BLOCK)
+                .yield(y -> y.fluidStack("create_rns:missing_fluid", 100)));
+        context.helper().assertTrue(MiningRecipe.CODEC.codec().parse(CodecHelper.registries(context.helper().raw()),
+                codecJson(missing)).error().isPresent(), "Missing fluid rejects the recipe");
+        for (int amount : new int[]{0, -1}) {
+            var json = serialize(context.miningRecipe("invalid_fluid_amount_" + Math.abs(amount)).block(VALID_DEPOSIT_BLOCK)
+                    .yield(y -> y.fluidStack("minecraft:water", amount)));
+            context.helper().assertTrue(MiningRecipe.CODEC.codec().parse(CodecHelper.registries(context.helper().raw()),
+                    codecJson(json)).error().isPresent(), "Non-positive fluid amounts reject the recipe");
+        }
+        var weight = serialize(context.miningRecipe("invalid_fluid_weight").block(VALID_DEPOSIT_BLOCK)
+                .yield(y -> y.fluidStack("minecraft:water", 100, 0)));
+        context.helper().assertTrue(MiningRecipe.CODEC.codec().parse(CodecHelper.registries(context.helper().raw()),
+                codecJson(weight)).error().isPresent(), "Non-positive fluid weights reject the recipe");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void fluidTagsAreStrictAndPreserveTheirSelector(RNSKubeJSBuilderTestContext context) {
+        var recipe = context.miningRecipe("fluid_tag_output").block(VALID_DEPOSIT_BLOCK)
+                .yield(y -> y.fluidStack("#water", 250, 3));
+        var json = serialize(recipe);
+        var option = yieldItem(json.getAsJsonArray("yields"), 0);
+        context.helper().assertValueEqual(option.get("fluid").getAsString(), "#minecraft:water", "Normalized fluid tag");
+        context.helper().assertFalse(option.get("compat").getAsBoolean(), "Scripted fluids use strict resolution");
+        var parsed = parseRecipe(context.helper(), json, "fluid tag output");
+        context.helper().assertTrue(parsed.initialize(context.helper().raw().getLevel().registryAccess()), "Tag resolves");
+        var entry = parsed.getYields().get(0).options.get(0);
+        context.helper().assertTrue(entry.resource().fluid().orElseThrow().builtInRegistryHolder().is(FluidTags.WATER),
+                "Resolved fluid belongs to the tag");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void preservesFallbackFluidsInExistingDatapackRecipes(RNSKubeJSBuilderTestContext context) {
+        var json = JsonParser.parseString("""
+                {"fluid":["compatmod:oil","#forge:oil"],"compat":true,"amount":250,"weight":3}
+                """);
+        var recipe = context.miningRecipe("existing_fallback_fluids");
+        var component = MiningRecipeKubeSchema.WEIGHTED_FLUID_COMPONENT;
+        var decoded = component.read(recipe, json);
+        var encoded = component.write(recipe, decoded);
+        context.helper().assertValueEqual(encoded, json, "Fluid fallback order and compat metadata");
     }
 
     @RNSKubeJSBuilderTest
@@ -94,7 +160,7 @@ public class MiningRecipeKubeRecipeGameTest {
         helper.assertFalse(yield.has("catalysts"), "Empty catalyst list should stay omitted");
         helper.assertFalse(yield.has("emi_slot_color"), "Default EMI slot color should stay omitted");
 
-        var items = yield.getAsJsonArray("items");
+        var items = yield.getAsJsonArray("options");
         helper.assertValueEqual(items.size(), 1, "yield item count");
         var item = items.get(0).getAsJsonObject();
         helper.assertValueEqual(item.get("item").getAsString(), "minecraft:diamond", "default yield item");
@@ -317,7 +383,7 @@ public class MiningRecipeKubeRecipeGameTest {
         helper.assertValueEqual(catalysts.get(0).getAsString(), "create_rns:alpha", "first catalyst id");
         helper.assertValueEqual(catalysts.get(1).getAsString(), "create_rns:beta", "second catalyst id");
 
-        var firstItems = firstYield.getAsJsonArray("items");
+        var firstItems = firstYield.getAsJsonArray("options");
         helper.assertValueEqual(firstItems.size(), 2, "first yield item entry count");
         helper.assertValueEqual(firstItems.get(0).getAsJsonObject().get("item").getAsString(),
                 "minecraft:diamond", "first weighted item");
@@ -355,8 +421,8 @@ public class MiningRecipeKubeRecipeGameTest {
             helper.assertValueEqual(item.has("weight"), weights.get(i) != 1, "omit default weight");
             helper.assertFalse(item.get("compat").getAsBoolean(), "All scripted yield overloads set compat to false");
 
-            var stack = parsed.getYields().get(i).items.get(0);
-            helper.assertValueEqual(stack.count, counts.get(i), "decoded count");
+            var stack = parsed.getYields().get(i).options.get(0);
+            helper.assertValueEqual(stack.quantity, counts.get(i), "decoded count");
             helper.assertValueEqual(stack.weight, weights.get(i), "decoded weight");
         }
     }
@@ -524,7 +590,7 @@ public class MiningRecipeKubeRecipeGameTest {
 
     private static JsonObject yieldItem(JsonArray yields, int index) {
         return yields.get(index).getAsJsonObject()
-                .getAsJsonArray("items")
+                .getAsJsonArray("options")
                 .get(0)
                 .getAsJsonObject();
     }

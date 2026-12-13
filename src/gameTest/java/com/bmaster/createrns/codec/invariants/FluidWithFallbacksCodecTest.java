@@ -106,6 +106,27 @@ public class FluidWithFallbacksCodecTest {
     }
 
     @GameTest(template = "empty16x16")
+    public void strictResolutionRejectsEmptyFluidButLenientResolutionAcceptsIt(GameTestHelper helper) {
+        var parsed = CodecHelper.assertParses(helper, FluidWithFallbacks.STRICT_CODEC, CodecHelper.json(), """
+                ["create_rns:missing_fluid", "#create_rns:missing_fluid_tag", "minecraft:empty"]
+                """, "empty fluid fallback");
+        try (var logs = LogCapture.capture(CreateRNS.LOGGER.getName())) {
+            helper.assertFalse(parsed.resolve(helper.getLevel().registryAccess(), false),
+                    "Strict resolution must reject the empty fluid even though it is registered");
+            helper.assertTrue(logs.contains("Could not resolve fluid \"create_rns:missing_fluid\""),
+                    "Empty resolution should also report earlier missing fluid candidates");
+            helper.assertTrue(logs.contains("Could not resolve fluid tag \"#create_rns:missing_fluid_tag\""),
+                    "Empty resolution should also report earlier missing tag candidates");
+            helper.assertTrue(logs.contains("Could not resolve fluid \"minecraft:empty\""),
+                    "Resolution should explain why the empty fluid was rejected");
+        }
+        helper.assertTrue(parsed.resolve(helper.getLevel().registryAccess(), true),
+                "Lenient resolution should accept an empty fluid");
+        CodecHelper.assertSame(helper, Fluids.EMPTY, parsed.value(), "lenient empty fluid");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
     public void codecRoundTripsOriginalEntriesAndListShape(GameTestHelper helper) {
         for (var source : List.of("\"minecraft:lava\"", "[\"minecraft:lava\"]",
                 "[\"create_rns:missing_fluid\", \"#minecraft:water\", \"minecraft:lava\"]")) {

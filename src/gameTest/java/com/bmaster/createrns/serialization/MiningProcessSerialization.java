@@ -9,6 +9,7 @@ import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystReservations;
 import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.bmaster.createrns.util.CodecHelper;
+import com.bmaster.createrns.util.Resource;
 import com.bmaster.createrns.util.TestConfigScope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -45,8 +46,8 @@ public class MiningProcessSerialization {
         var stats = new MiningStats();
         var process = createProcess(helper, stats);
         var preview = stats.getEstimatedRates(process, 1);
-        helper.assertTrue(preview.getOrDefault(Items.COBBLESTONE, 0f) > 0, "Unconditional yield should have a rate");
-        helper.assertFalse(preview.containsKey(Items.RAW_IRON_BLOCK), "Gated yield should be absent");
+        helper.assertTrue(preview.getOrDefault(Resource.of(Items.COBBLESTONE), 0f) > 0, "Unconditional yield should have a rate");
+        helper.assertFalse(preview.containsKey(Resource.of(Items.RAW_IRON_BLOCK)), "Gated yield should be absent");
         var reservations = new CatalystReservations();
         var handler = firstInnerProcess(process).catalystHandler;
         handler.reserve(reservations);
@@ -64,19 +65,19 @@ public class MiningProcessSerialization {
         serverStats.start();
         for (int i = 0; i < MiningStats.UPTIME_GRACE_PERIOD_TICKS; i++) serverStats.updateUptime(true);
         clientStats.deserializeNBT(serverStats.serializeNBT(true), true);
-        var fullRate = serverStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE);
+        var fullRate = serverStats.getEstimatedRates(process, 1).get(Resource.of(Items.COBBLESTONE));
         helper.assertTrue(fullRate != null && fullRate > 0, "Expected an unconditional cobblestone yield");
 
         helper.runAtTickTime(MiningStats.UPTIME_GRACE_PERIOD_TICKS + 1, () -> {
             // World time has advanced, but the chunk broadcast precedes the miner tick.
             clientStats.deserializeNBT(serverStats.serializeNBT(true), true);
-            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE), fullRate,
+            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Resource.of(Items.COBBLESTONE)), fullRate,
                     "A broadcast before the first counted tick should still carry the grace-period estimate");
             serverStats.updateUptime(true);
         });
         helper.runAtTickTime(MiningStats.UPTIME_GRACE_PERIOD_TICKS + 2, () -> {
             clientStats.deserializeNBT(serverStats.serializeNBT(true), true);
-            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE), fullRate,
+            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Resource.of(Items.COBBLESTONE)), fullRate,
                     "A broadcast before the second tick should report one active tick out of one");
             // The second elapsed tick was idle. The new sample should reflect real downtime.
             serverStats.updateUptime(false);
@@ -87,7 +88,7 @@ public class MiningProcessSerialization {
                     "Idle ticks saved to disk");
             clientStats.deserializeNBT(packet, true);
             CodecHelper.assertValueEqual(helper, clientStats.getUptime().orElseThrow(), 0.5d, "Uptime on the client");
-            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Items.COBBLESTONE), fullRate / 2,
+            CodecHelper.assertValueEqual(helper, clientStats.getEstimatedRates(process, 1).get(Resource.of(Items.COBBLESTONE)), fullRate / 2,
                     "One active tick out of two elapsed ticks should halve the estimated rate");
             helper.succeed();
         });

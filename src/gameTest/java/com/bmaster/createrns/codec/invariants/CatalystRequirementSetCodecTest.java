@@ -127,11 +127,11 @@ public class CatalystRequirementSetCodecTest {
                 {
                   "deposit_block": "minecraft:stone",
                   "yields": [
-                    {"items": [{"item": "diamond", "count": 3}], "catalysts": ["create_rns_test:water_count", "create_rns_test:lava_count"]},
-                    {"items": [{"item": "diamond", "count": 50}], "catalysts": ["create_rns_test:water_count"]},
-                    {"items": [{"item": "diamond"}], "catalysts": ["create_rns_test:water_count"]},
-                    {"items": [{"item": "diamond", "count": 50}], "catalysts": ["create_rns_test:lava_count"]},
-                    {"items": [{"item": "diamond", "count": 3}]}
+                    {"options": [{"item": "diamond", "count": 3}], "catalysts": ["create_rns_test:water_count", "create_rns_test:lava_count"]},
+                    {"options": [{"item": "diamond", "count": 50}], "catalysts": ["create_rns_test:water_count"]},
+                    {"options": [{"item": "diamond"}], "catalysts": ["create_rns_test:water_count"]},
+                    {"options": [{"item": "diamond", "count": 50}], "catalysts": ["create_rns_test:lava_count"]},
+                    {"options": [{"item": "diamond", "count": 3}]}
                   ]
                 }
                 """, "recipe with count multipliers").toRecipe(CreateRNS.asResource("test_catalyst_effects"));
@@ -147,7 +147,7 @@ public class CatalystRequirementSetCodecTest {
         CodecHelper.assertValueEqual(helper, water.getFluidAmount(), 1, "Preview leaves water available");
         CodecHelper.assertValueEqual(helper, handler.getCurrentActiveCRSes(), Set.of(ResourceLocation.parse("create_rns_test:water_count")),
                 "Only the available optional catalyst should be active");
-        CodecHelper.assertValueEqual(helper, combined.roll(random, preview.get(0)).getCount(), 1,
+        CodecHelper.assertValueEqual(helper, combined.roll(random, preview.get(0)).orElseThrow().item().orElseThrow().getCount(), 1,
                 "An inactive optional catalyst contributes no multiplier");
 
         lava.fill(new FluidStack(Fluids.LAVA, 1), IFluidHandler.FluidAction.EXECUTE);
@@ -163,8 +163,13 @@ public class CatalystRequirementSetCodecTest {
         var expected = List.of(5, 29, 0, 99, 3);
         for (int i = 0; i < expected.size(); i++) {
             var yield = recipe.getYields().get(i);
-            CodecHelper.assertValueEqual(helper, yield.roll(random, restored.getCurrentCatalystEffects(i)).getCount(),
-                    expected.get(i), "rolled count for yield " + i);
+            var output = yield.roll(random, restored.getCurrentCatalystEffects(i));
+            if (expected.get(i) == 0) {
+                helper.assertTrue(output.isEmpty(), "Zero scaled count returns an empty optional");
+            } else {
+                CodecHelper.assertValueEqual(helper, output.orElseThrow().item().orElseThrow().getCount(),
+                        expected.get(i), "rolled count for yield " + i);
+            }
         }
         helper.succeed();
     }

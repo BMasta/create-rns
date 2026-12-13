@@ -20,7 +20,7 @@ public class CatalystHandlerSerialization {
     @GameTest(template = "empty16x16")
     public void activeCatalystsAndEffectsSurviveRoundTrip(GameTestHelper helper) {
         var recipe = CodecHelper.assertParses(helper, MiningRecipe.CODEC.codec(), CodecHelper.registries(helper), """
-                {"deposit_block": "minecraft:stone", "yields": [{"items": [{"item": "minecraft:diamond"}]}]}
+                {"deposit_block": "minecraft:stone", "yields": [{"options": [{"item": "minecraft:diamond"}]}]}
                 """, "single-yield mining recipe").toRecipe(CreateRNS.asResource("test_catalyst_handler_serialization"));
         helper.assertTrue(recipe.initialize(helper.getLevel().registryAccess()), "Recipe should initialize");
         var ids = new ListTag();

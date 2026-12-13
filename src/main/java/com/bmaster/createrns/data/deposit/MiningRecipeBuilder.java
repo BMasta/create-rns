@@ -51,8 +51,8 @@ public class MiningRecipeBuilder {
         var builder = new YieldBuilder();
         yield.accept(builder);
         // Skip adding an empty yield
-        if (builder.items.isEmpty()) return this;
-        yields.add(new YieldEntry(builder.chance, List.copyOf(builder.items),
+        if (builder.items.isEmpty() && builder.fluids.isEmpty()) return this;
+        yields.add(new YieldEntry(builder.chance, List.copyOf(builder.items), List.copyOf(builder.fluids),
                 List.copyOf(builder.catalysts), builder.emiSlotColor));
         return this;
     }

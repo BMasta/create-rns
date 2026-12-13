@@ -142,6 +142,27 @@ public class ItemWithFallbacksCodecTest {
     }
 
     @GameTest(template = "empty16x16")
+    public void strictResolutionRejectsAirButLenientResolutionAcceptsIt(GameTestHelper helper) {
+        var parsed = CodecHelper.assertParses(helper, ItemWithFallbacks.STRICT_CODEC, CodecHelper.json(), """
+                ["create_rns:missing_item", "#create_rns:missing_item_tag", "minecraft:air"]
+                """, "empty item fallback");
+        try (var logs = LogCapture.capture(CreateRNS.LOGGER.getName())) {
+            helper.assertFalse(parsed.resolve(helper.getLevel().registryAccess(), false),
+                    "Strict resolution must reject air even though it is registered");
+            helper.assertTrue(logs.contains("Could not resolve item \"create_rns:missing_item\""),
+                    "Empty resolution should also report earlier missing item candidates");
+            helper.assertTrue(logs.contains("Could not resolve item tag \"#create_rns:missing_item_tag\""),
+                    "Empty resolution should also report earlier missing tag candidates");
+            helper.assertTrue(logs.contains("Could not resolve item \"minecraft:air\""),
+                    "Resolution should explain why air was rejected");
+        }
+        helper.assertTrue(parsed.resolve(helper.getLevel().registryAccess(), true),
+                "Lenient resolution should accept an empty item");
+        CodecHelper.assertSame(helper, Items.AIR, parsed.value(), "lenient empty item");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty16x16")
     public void codecRoundTripsOriginalEntriesAndListShape(GameTestHelper helper) {
         var codec = ItemWithFallbacks.STRICT_CODEC;
         var parsed = CodecHelper.assertParses(helper, codec, CodecHelper.json(), """

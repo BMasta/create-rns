@@ -37,25 +37,25 @@ The runtime format is still the same JSON shown below, and datapacks can overrid
     "random_spread": 0.2
   },
   // Each yield has a chance of being successful every time a miner finishes mining.
-  // When a yield is successful, a random item in its pool is selected as a reward.
+  // When a yield succeeds, one item stack or fluid stack is selected from its combined weighted pool.
   "yields": [
     // Yield cobblestone on every mine.
     {
-      "items": [
+      "options": [
         { "item": "minecraft:cobblestone" }
       ]
     },
     {
       // Optional (default 100%).
       "chance": 0.35,
-      "items": [
+      "options": [
         {
           "item": "your_pack:raw_tin",
           // Optional (default 1, max 99)
           // Stack size when selected.
           "count": 3,
           // Optional (default 1)
-          // Will be selected 6/(6+2+2)*100% = 60% of the time.
+          // Will be selected 6/(6+2+1+1)*100% = 60% of the time.
           "weight": 6
         },
         {
@@ -65,13 +65,20 @@ The runtime format is still the same JSON shown below, and datapacks can overrid
         },
         {
           // Optional (default false).
-          // Whether to suppress errors if item fails to resolve.
+          // Skip this option without invalidating the recipe if none of its candidates resolve.
           // Useful for compat items that may or may not be present.
           "compat":  true,
           // Can also be a list of items and item tags. The item is resolved in the order the entries are specified.
           "item": ["your_pack:raw_tin", "#forge:raw_rich_tin", "minecraft:raw_iron"],
-          "weight": 2
+          "weight": 1
         },
+        {
+          // Fluids can be mixed with items in the same option pool.
+          "fluid": ["your_pack:distilled_water", "#minecraft:water"],
+          "compat":  true,
+          "amount": 250,
+          "weight": 1
+        }
       ],
       // Optional (default none).
       // Catalysts are specific requirements needed to mine this yield.
@@ -101,7 +108,7 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
   // While the catalyst is active, the chance to mine a yield will be multiplied by this value.
   "chance_multiplier": 2.5,
   // Optional (default 1, i.e. no change).
-  // While the catalyst is active, the number of produced items in yield will be multiplied by this value (rounded down).
+  // While active, multiplies item counts and fluid amounts (rounded down with 0.01 tolerance towards the next integer).
   "count_multiplier": 1.5,
   // Optional (default false).
   "optional": true,
