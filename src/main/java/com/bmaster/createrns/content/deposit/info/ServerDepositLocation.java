@@ -3,6 +3,7 @@ package com.bmaster.createrns.content.deposit.info;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.info.sync.FoundDepositDeltaS2CPacket;
 import com.bmaster.createrns.content.deposit.info.sync.FoundDepositSyncEntry;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -175,11 +176,12 @@ public abstract class ServerDepositLocation extends DepositLocation {
         if (val) depData.foundDeposits.add(this);
         else depData.foundDeposits.remove(this);
 
-        // Notify clients of this change
-        FoundDepositDeltaS2CPacket.sendToAll(sl.getServer(),
-                val ? FoundDepositDeltaS2CPacket.Operation.ADD : FoundDepositDeltaS2CPacket.Operation.REMOVE,
-                FoundDepositSyncEntry.of(sl.dimension(), this)
-        );
+        if (ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) {
+            FoundDepositDeltaS2CPacket.sendToAll(sl.getServer(),
+                    val ? FoundDepositDeltaS2CPacket.Operation.ADD : FoundDepositDeltaS2CPacket.Operation.REMOVE,
+                    FoundDepositSyncEntry.of(sl.dimension(), this)
+            );
+        }
         return true;
     }
 

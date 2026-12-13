@@ -2,6 +2,7 @@ package com.bmaster.createrns.content.deposit.info;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.info.sync.FoundDepositsClearS2CPacket;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -67,7 +68,9 @@ public class DepositIndex implements IDepositIndex {
             CreateRNS.LOGGER.debug("Forgot {} at {}", d.getKey().location(), d.getLocationStr());
         }
         foundDeposits.clear();
-        FoundDepositsClearS2CPacket.sendToAll(level.getServer(), level.dimension());
+        if (ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) {
+            FoundDepositsClearS2CPacket.sendToAll(level.getServer(), level.dimension());
+        }
     }
 
     @Override

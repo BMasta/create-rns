@@ -8,6 +8,7 @@ import com.bmaster.createrns.content.deposit.info.sync.FoundDepositsSnapshotC2SP
 import com.bmaster.createrns.content.deposit.mining.MinerEffectsGenerator;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
 import com.bmaster.createrns.content.deposit.scanning.DepositScannerClientHandler;
+import com.bmaster.createrns.infrastructure.ServerConfig;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
@@ -39,7 +40,9 @@ public class ClientForgeEvents {
 
     @SubscribeEvent
     public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn e) {
-        FoundDepositsSnapshotC2SPacket.send();
+        if (ServerConfig.SHOW_FOUND_DEPOSITS_ON_MAP.get()) {
+            FoundDepositsSnapshotC2SPacket.send();
+        }
     }
 
     @SubscribeEvent
