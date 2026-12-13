@@ -121,7 +121,7 @@ public class MinerEffectsGenerator {
         var claimedBlocks = be.miningBehaviour.getClaimedDepositBlocks();
         if (claimedBlocks == null || claimedBlocks.isEmpty()) return;
 
-        for (int i = 0; i < mineHeadSize.claimBonus * 2 + 1; i++) {
+        for (int i = 0; i < mineHeadSize.particleCount; i++) {
             double angle = r.nextDouble() * Math.PI * 2;
             double uOffset = Math.cos(angle) * 0.24f * mineHeadSize.modelScale;
             double vOffset = Math.sin(angle) * 0.24f * mineHeadSize.modelScale;

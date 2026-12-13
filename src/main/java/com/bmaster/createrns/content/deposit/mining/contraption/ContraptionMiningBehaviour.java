@@ -134,7 +134,7 @@ public class ContraptionMiningBehaviour extends MiningBehaviour {
 
         var size = equipment.mineHeadSize;
 
-        int radius = Math.max(0, ServerConfig.MINING_RADIUS.get() + size.claimBonus);
+        int radius = size.getMiningRadius();
         int depth = ServerConfig.MINING_DEPTH.get();
 
         var operatingDims = new OperatingDimensions(radius, depth);
