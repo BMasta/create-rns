@@ -14,6 +14,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class ServerConfig {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
+    public static final ForgeConfigSpec.DoubleValue MINER_BEARING_STRESS_IMPACT = BUILDER
+            .comment("""
+                     Stress impact of the Miner Bearing per RPM.\
+                    """)
+            .defineInRange("minerBearingStressImpact", 32.0, 0.0, Double.MAX_VALUE);
+
     public static final ForgeConfigSpec.IntValue MINING_SPEED = BUILDER
             .comment("""
                      How many mining operations a miner with no attachments can complete in one hour,
