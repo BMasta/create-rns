@@ -3,7 +3,9 @@ package com.bmaster.createrns.compat.kubejs.deposit.catalysts;
 import com.bmaster.createrns.compat.kubejs.util.JSMethod;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeBuilder;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.MineHeadTextures;
 import com.bmaster.createrns.data.deposit.DepositResources;
+import com.bmaster.createrns.util.BlendMode;
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -35,6 +37,7 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
     private boolean optional;
     private Integer displayPriority;
     private ResourceLocation playWhenActive;
+    private @Nullable MineHeadTextures mineHeadTexture;
     private String displayName;
     private String description;
 
@@ -134,6 +137,39 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
         }
 
         hideIfPresent.add(parsedId);
+        return this;
+    }
+
+    @Info("""
+            Adds an overlay to the mine head texture while this catalyst is active.
+            All three textures are required.
+            Overlays from all active catalysts are blended onto the base texture.
+            Catalysts with the lowest `display_priority` are blended last, overriding previous layers.
+            Textures must be static PNGs in a client resource pack under `assets/<namespace>/textures/block`.
+            They must match the dimensions of the base textures.
+            """)
+    @JSMethod
+    public CatalystKubeBuilder mineHeadTexture(String small, String large, String huge) {
+        return mineHeadTexture(small, large, huge, BlendMode.NORMAL.getSerializedName());
+    }
+
+    @Info("""
+            Adds an overlay to the mine head texture while this catalyst is active.
+            All three textures are required.
+            Overlays from all active catalysts are blended onto the base texture.
+            Catalysts with the lowest `display_priority` are blended last, overriding previous layers.
+            Textures must be static PNGs in a client resource pack under `assets/<namespace>/textures/block`.
+            They must match the dimensions of the base textures.
+            """)
+    @JSMethod
+    public CatalystKubeBuilder mineHeadTexture(String small, String large, String huge, @Nullable String blendMode) {
+        for (var mode : BlendMode.values()) {
+            if (!mode.getSerializedName().equals(blendMode)) continue;
+            mineHeadTexture = new MineHeadTextures(ResourceLocation.parse(small), ResourceLocation.parse(large),
+                    ResourceLocation.parse(huge), mode);
+            return this;
+        }
+        error("Unknown mine head texture blend mode: \"" + blendMode + "\". Expected \"normal\" or \"overlay\"", true);
         return this;
     }
 
@@ -256,7 +292,7 @@ public class CatalystKubeBuilder extends StartupKubeBuilder {
     public void gatherResources(DepositResources resources) {
         if (!isValid()) return;
         resources.catalysts.add(new DepositResources.Catalyst(id, chanceMultiplier, countMultiplier, optional, displayPriority,
-                representativeItems, hideIfPresent, playWhenActive, requirements));
+                representativeItems, hideIfPresent, playWhenActive, mineHeadTexture, requirements));
         if (displayName != null) {
             resources.langEntries.add(new DepositResources.LangEntry(
                     id.getNamespace(), DepositResources.catalystLangKey(id, "name"), displayName));

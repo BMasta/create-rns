@@ -67,6 +67,36 @@ public class Utils {
         return Math.max(Math.min(val, max), min);
     }
 
+    public static int blendColors(int background, int foreground) {
+        return blendColors(background, foreground, BlendMode.NORMAL);
+    }
+
+    public static int blendColors(int background, int foreground, BlendMode mode) {
+        int alpha = foreground >>> 24;
+        if (alpha == 0) return background;
+        int backgroundAlpha = background >>> 24;
+        if (backgroundAlpha == 0 || (alpha == 255 && mode == BlendMode.NORMAL)) return foreground;
+
+        int retainedAlpha = backgroundAlpha * (255 - alpha);
+        int combinedAlpha = alpha * 255 + retainedAlpha;
+        int result = ((combinedAlpha + 127) / 255) << 24;
+        for (int shift = 0; shift < 24; shift += 8) {
+            int source = (foreground >>> shift) & 255;
+            int target = (background >>> shift) & 255;
+            double blended = switch (mode) {
+                case NORMAL -> source;
+                case OVERLAY -> target < 128
+                        ? 2d * target * source / 255
+                        : 255 - 2d * (255 - target) * (255 - source) / 255;
+            };
+            // The blend mode affects only the portion covered by the background.
+            double mixedSource = source + (blended - source) * backgroundAlpha / 255;
+            int channel = (int) Math.round((mixedSource * alpha * 255 + target * retainedAlpha) / combinedAlpha);
+            result |= channel << shift;
+        }
+        return result;
+    }
+
     public static Codec<Long> longRangeCodec(long minInclusive, long maxInclusive) {
         final Function<Long, DataResult<Long>> checker = value -> {
             if (value.compareTo(minInclusive) >= 0 && value.compareTo(maxInclusive) <= 0) {

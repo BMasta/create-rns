@@ -6,6 +6,7 @@ import com.bmaster.createrns.content.deposit.claiming.DepositClaimerOutlineRende
 import com.bmaster.createrns.content.deposit.info.FoundDepositClientCache;
 import com.bmaster.createrns.content.deposit.info.sync.FoundDepositsSnapshotC2SPacket;
 import com.bmaster.createrns.content.deposit.mining.MinerEffectsGenerator;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadModels;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
 import com.bmaster.createrns.content.deposit.scanning.DepositScannerClientHandler;
 import com.bmaster.createrns.infrastructure.ServerConfig;
@@ -57,6 +58,7 @@ public class ClientForgeEvents {
         DepositScannerClientHandler.clearState();
         DepositClaimerOutlineRenderer.clearOutline();
         MinerEffectsGenerator.clearState();
+        MineHeadModels.clear();
     }
 
     @SubscribeEvent

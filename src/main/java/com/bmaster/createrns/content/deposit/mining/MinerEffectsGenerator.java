@@ -3,6 +3,7 @@ package com.bmaster.createrns.content.deposit.mining;
 import com.bmaster.createrns.RNSSoundEvents;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlock;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlockEntity;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadBlockEntity;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -99,8 +100,21 @@ public class MinerEffectsGenerator {
     }
 
     public void tick() {
-        if (be.miningBehaviour.equipment == null) return;
-        var process = be.miningBehaviour.getProcess();
+        var behaviour = be.miningBehaviour;
+        var equipment = behaviour.equipment;
+        if (equipment == null) return;
+
+        var process = behaviour.getProcess();
+
+        // Render block entities are created lazily and may be recreated after a resource reload.
+        var moved = be.getMovedContraption();
+        if (moved != null && moved.getContraption().getBlockEntityClientSide(equipment.mineHeadControllerPos)
+                instanceof MineHeadBlockEntity mineHead) {
+            mineHead.updateActiveTextures(behaviour.isMining() && process != null
+                    ? behaviour.getStats().getActiveCRSes(process)
+                    : List.of());
+        }
+        if (!behaviour.isMining()) return;
         // Add miner to sound producers
         if (!registeredSound && process != null) {
             refreshSound();
@@ -111,8 +125,8 @@ public class MinerEffectsGenerator {
         if (particleOptions.isEmpty()) return;
 
         var r = level.random;
-        var mineHeadPos = be.miningBehaviour.equipment.mineHeadTipPos.getCenter();
-        var mineHeadSize = be.miningBehaviour.equipment.mineHeadSize;
+        var mineHeadPos = equipment.mineHeadTipPos.getCenter();
+        var mineHeadSize = equipment.mineHeadSize;
         var mineHeadFacing = be.getBlockState().getValue(MinerBearingBlock.FACING);
         var selectedParticle = particleOptions.get(r.nextInt(0, particleOptions.size()));
 

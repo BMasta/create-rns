@@ -19,6 +19,12 @@ StartupEvents.rnsCatalysts(event => {
 //  .hideIfPresent('mymod:super_mega_heated_overclock')
     // Continuously plays the specified sound event when the catalyst is active.
     .playWhenActive('create_rns:mining_overclocked_accent')
+    // Optional static textures overlaid onto the mine head texture.
+    .mineHeadTexture('create_rns:block/mine_head_overclocked',
+        'create_rns:block/mine_head_large_overclocked',
+        'create_rns:block/mine_head_huge_overclocked',
+        // Blend mode. Can be omitted.
+        'overlay')
     // Consumes 40 mB of lava on every cycle.
     // Can be called multiple times to add more requirements.
     .fluid('minecraft:lava', 40)

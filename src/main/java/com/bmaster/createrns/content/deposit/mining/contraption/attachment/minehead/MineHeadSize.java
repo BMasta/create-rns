@@ -15,16 +15,18 @@ import java.util.function.IntSupplier;
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public enum MineHeadSize implements StringRepresentable {
-    SMALL(ServerConfig.SMALL_MINING_RADIUS::get, 0, 1, 0, "block/mine_head", 1, 0f),
-    LARGE(ServerConfig.LARGE_MINING_RADIUS::get, 3 * 3, 3, 1, "block/mine_head_large", 2, 0.248f),
+    SMALL(ServerConfig.SMALL_MINING_RADIUS::get, 0, 1, 0, "block/mine_head", "block/mine_head", 1, 0f),
+    LARGE(ServerConfig.LARGE_MINING_RADIUS::get, 3 * 3, 3, 1,
+            "block/mine_head_large", "block/mine_head_large", 2, 0.248f),
     HUGE(ServerConfig.HUGE_MINING_RADIUS::get, (5 * 5 - 4) * 2 + 5, 5, 3,
-            "block/mine_head_large", 3.63f, 0.3604f);
+            "block/mine_head_huge", "block/mine_head_huge", 3.63f, 0.3604f);
 
     public final int materialCount;
 
     public final int particleCount;
     public final int tipOffset;
     public final ResourceLocation model;
+    public final ResourceLocation texture;
     public final float modelScale;
     public final float modelOffset;
 
@@ -32,13 +34,14 @@ public enum MineHeadSize implements StringRepresentable {
 
     MineHeadSize(
             IntSupplier miningRadius, int materialCount, int particleCount, int tipOffset,
-            String modelPath, float modelScale, float modelOffset
+            String modelPath, String texturePath, float modelScale, float modelOffset
     ) {
         this.miningRadius = miningRadius;
         this.materialCount = materialCount;
         this.particleCount = particleCount;
         this.tipOffset = tipOffset;
         this.model = CreateRNS.asResource(modelPath);
+        this.texture = CreateRNS.asResource(texturePath);
         this.modelScale = modelScale;
         this.modelOffset = modelOffset;
     }

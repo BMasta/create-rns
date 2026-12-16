@@ -31,6 +31,7 @@ public class MinerEquipmentManager {
         return new MinerEquipmentManager(contraption);
     }
 
+    public final BlockPos mineHeadControllerPos;
     public final BlockPos mineHeadTipPos;
     public final MineHeadSize mineHeadSize;
     public final ObjectOpenHashSet<Catalyst> catalysts = new ObjectOpenHashSet<>();
@@ -69,28 +70,31 @@ public class MinerEquipmentManager {
         // bearing pos = -27 65 8
         // tip pos = -27 58 8
         var bearingPos = contraption.anchor.relative(contraption.getFacing().getOpposite());
-        BlockPos mineHeadPos = null;
+        BlockPos mhTipPos = null;
+        BlockPos mhControllerPos = null;
         MineHeadSize mineHeadSize = null;
 
         for (var e : contraption.getBlocks().entrySet()) {
             var pos = e.getKey();
             var bs = e.getValue().state();
             if (bs.is(RNSBlocks.MINE_HEAD.get())) {
+                mhControllerPos = pos;
                 var tipOffset = MineHeadBlock.getConnectedDirection(bs)
                         .getNormal()
                         .multiply(bs.getValue(MineHeadBlock.SIZE).tipOffset);
-                mineHeadPos = pos.offset(contraption.anchor).offset(tipOffset);
+                mhTipPos = pos.offset(contraption.anchor).offset(tipOffset);
                 mineHeadSize = bs.getValue(MineHeadBlock.SIZE);
             }
         }
 
-        if (mineHeadPos == null) throw new IllegalStateException("Miner contraption does not have a mine head");
+        if (mhTipPos == null) throw new IllegalStateException("Miner contraption does not have a mine head");
         if (!(contraption.entity.level().getBlockEntity(bearingPos) instanceof MinerBearingBlockEntity be)) {
             throw new IllegalStateException("Could not find the bearing block entity");
         }
 
         this.bearing = be;
-        this.mineHeadTipPos = mineHeadPos;
+        this.mineHeadControllerPos = mhControllerPos;
+        this.mineHeadTipPos = mhTipPos;
         this.mineHeadSize = mineHeadSize;
 
         // Add attachment catalysts

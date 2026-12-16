@@ -3,12 +3,15 @@ package com.bmaster.createrns.content.deposit.mining.contraption.attachment.mine
 import com.bmaster.createrns.RNSBlocks;
 import com.bmaster.createrns.RNSTags.RNSBlockTags;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.FaceAttachedMinerComponentBlock;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
+import com.bmaster.createrns.util.TextureLayer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +29,8 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -152,12 +157,26 @@ public class MineHeadBlockEntity extends SmartBlockEntity {
         return computedSize;
     }
 
+    public volatile List<TextureLayer> activeTextures = List.of();
+
     protected @Nullable List<BlockState> materials = null;
     protected @Nullable BlockState replacedMaterial = null;
     protected boolean dismantling = false;
 
     public MineHeadBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    /// Overlay order, from the base outwards: the highest-priority catalyst is applied last.
+    public void updateActiveTextures(Collection<Holder<CatalystRequirementSet>> activeCRSes) {
+        var size = getBlockState().getValue(MineHeadBlock.SIZE);
+        activeTextures = activeCRSes.stream()
+                .distinct()
+                .filter(holder -> holder.value().mineHeadTexture.isPresent())
+                .sorted(Comparator.comparingInt((Holder<CatalystRequirementSet> holder) -> holder.value().displayPriority)
+                        .thenComparing(holder -> CatalystRequirementSet.id(holder).toString()).reversed())
+                .map(holder -> holder.value().mineHeadTexture.orElseThrow().forSize(size))
+                .toList();
     }
 
     protected void formMultiblock(BlockState replacedBlock) {

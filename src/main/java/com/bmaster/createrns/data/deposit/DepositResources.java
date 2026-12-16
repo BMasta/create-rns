@@ -4,6 +4,7 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSPluginBridge;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
 import com.bmaster.createrns.content.deposit.mining.recipe.DepositDurability;
+import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.MineHeadTextures;
 import com.bmaster.createrns.content.deposit.worldgen.PlacementStrategy;
 import com.bmaster.createrns.data.DumpSafeOverrides;
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
@@ -358,6 +359,7 @@ public final class DepositResources {
             List<ResourceLocation> representativeItems,
             List<ResourceLocation> hideIfPresent,
             @Nullable ResourceLocation playWhenActive,
+            @Nullable MineHeadTextures mineHeadTexture,
             List<CatalystRequirement> requirements
     ) {
         public Catalyst {
@@ -370,7 +372,7 @@ public final class DepositResources {
                        List<ResourceLocation> representativeItems, List<ResourceLocation> hideIfPresent,
                        @Nullable ResourceLocation playWhenActive, List<CatalystRequirement> requirements) {
             this(id, chanceMultiplier, 1d, optional, displayPriority, representativeItems, hideIfPresent,
-                    playWhenActive, requirements);
+                    playWhenActive, null, requirements);
         }
     }
 

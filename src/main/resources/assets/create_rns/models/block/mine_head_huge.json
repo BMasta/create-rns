@@ -1,0 +1,7 @@
+{
+  "parent": "create_rns:block/mine_head",
+  "textures": {
+    "1": "create_rns:block/mine_head_huge",
+    "particle": "block/anvil"
+  }
+}

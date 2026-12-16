@@ -124,6 +124,20 @@ See [default catalysts](../src/main/resources/data/create_rns/create_rns/catalys
   // Optional (default none).
   // Specified sound will play on top of other mining sounds when this catalyst is active.
   "play_when_active": {"sound_id": "create_rns:mining_overclocked_accent"},
+  // Optional. If present, all three sizes are required.
+  // Static textures overlaid onto the mine head texture when this catalyst is active.
+  // Overlays from all active catalysts are blended onto the base texture.
+  // Catalysts with the lowest `display_priority` are blended last.
+  // Textures must be static PNGs in a client resource pack under
+  // assets/ <namespace>/textures/block. They must match the dimensions of the base textures.
+  "mine_head_texture": {
+    "small": "create_rns:block/mine_head_overclocked",
+    "large": "create_rns:block/mine_head_large_overclocked",
+    "huge": "create_rns:block/mine_head_huge_overclocked",
+    // Optional (default "normal", one of "normal", "overlay"). Applies to all three sizes.
+    // See here for more info on blend modes: https://www.w3.org/TR/compositing-1/#blendingseparable
+    "blend_mode": "overlay"
+  },
   // List of requirements that must be met to activate this catalyst.
   // Must contain at least one entry.
   "requirements": [

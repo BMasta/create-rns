@@ -1,7 +1,10 @@
 package com.bmaster.createrns.content.deposit.mining.recipe.catalyst;
 
 import com.bmaster.createrns.CreateRNS;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
+import com.bmaster.createrns.util.BlendMode;
 import com.bmaster.createrns.util.StrictOptionalField;
+import com.bmaster.createrns.util.TextureLayer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -48,6 +51,8 @@ public class CatalystRequirementSet {
                     .forGetter(crs -> crs.hideIfPresent),
             StrictOptionalField.of("play_when_active", SoundEvent.CODEC)
                     .forGetter(c -> c.soundHolder),
+            StrictOptionalField.of("mine_head_texture", MineHeadTextures.CODEC)
+                    .forGetter(c -> c.mineHeadTexture),
             CatalystRequirement.CODEC.listOf().fieldOf("requirements")
                     .forGetter(crs -> crs.requirements)
     ).apply(i, CatalystRequirementSet::new));
@@ -66,6 +71,8 @@ public class CatalystRequirementSet {
                     .forGetter(crs -> crs.hideIfPresent),
             StrictOptionalField.of("play_when_active", SoundEvent.CODEC)
                     .forGetter(c -> c.soundHolder),
+            StrictOptionalField.of("mine_head_texture", MineHeadTextures.CODEC)
+                    .forGetter(c -> c.mineHeadTexture),
             CatalystRequirement.STREAM_CODEC.listOf().fieldOf("requirements")
                     .forGetter(crs -> crs.requirements)
     ).apply(i, CatalystRequirementSet::new));
@@ -89,6 +96,7 @@ public class CatalystRequirementSet {
     public final List<Item> representativeItems;
     public final List<ResourceLocation> hideIfPresent;
     public final @Nullable SoundEvent sound;
+    public final Optional<MineHeadTextures> mineHeadTexture;
     public final List<CatalystRequirement> requirements;
 
     protected final Optional<Holder<SoundEvent>> soundHolder;
@@ -106,6 +114,15 @@ public class CatalystRequirementSet {
             List<ResourceLocation> hideIfPresent, Optional<Holder<SoundEvent>> soundHolder,
             List<CatalystRequirement> requirements
     ) {
+        this(chanceMult, countMult, optional, displayPriority, representativeItems, hideIfPresent, soundHolder,
+                Optional.empty(), requirements);
+    }
+
+    public CatalystRequirementSet(
+            float chanceMult, double countMult, boolean optional, int displayPriority, List<Item> representativeItems,
+            List<ResourceLocation> hideIfPresent, Optional<Holder<SoundEvent>> soundHolder,
+            Optional<MineHeadTextures> mineHeadTexture, List<CatalystRequirement> requirements
+    ) {
         if (requirements.isEmpty()) throw new IllegalArgumentException("Catalyst must have at least one requirement");
         this.chanceMult = chanceMult;
         this.countMult = countMult;
@@ -116,6 +133,7 @@ public class CatalystRequirementSet {
         this.requirements = requirements;
         this.soundHolder = soundHolder;
         this.sound = soundHolder.map(h -> h.isBound() ? h.value() : null).orElse(null);
+        this.mineHeadTexture = mineHeadTexture;
     }
 
     /// Returns a list of catalysts that satisfy any requirement in this set
@@ -178,6 +196,26 @@ public class CatalystRequirementSet {
 
     private static String langKey(ResourceLocation id, String suffix) {
         return id.getNamespace() + ".catalyst." + id.getPath().replace('/', '.') + "." + suffix;
+    }
+
+    public record MineHeadTextures(
+            ResourceLocation small, ResourceLocation large, ResourceLocation huge, BlendMode blendMode
+    ) {
+        public static final Codec<MineHeadTextures> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("small").forGetter(MineHeadTextures::small),
+                ResourceLocation.CODEC.fieldOf("large").forGetter(MineHeadTextures::large),
+                ResourceLocation.CODEC.fieldOf("huge").forGetter(MineHeadTextures::huge),
+                StrictOptionalField.of("blend_mode", BlendMode.CODEC, BlendMode.NORMAL).forGetter(MineHeadTextures::blendMode)
+        ).apply(i, MineHeadTextures::new));
+
+        public TextureLayer forSize(MineHeadSize size) {
+            var texture = switch (size) {
+                case SMALL -> small;
+                case LARGE -> large;
+                case HUGE -> huge;
+            };
+            return new TextureLayer(texture, blendMode);
+        }
     }
 
     public record CatalystEffects(float chanceMult, double countMult) {

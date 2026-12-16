@@ -112,7 +112,7 @@ public class ContraptionMiningBehaviour extends MiningBehaviour {
         super.tick();
         var level = bearing.getLevel();
         assert level != null;
-        if (level.isClientSide && isMining()) effects.tick();
+        if (level.isClientSide && effects != null) effects.tick();
     }
 
     @Override
