@@ -41,6 +41,14 @@ public final class DepositJson {
             sound.addProperty("sound_id", catalyst.playWhenActive().toString());
             root.add("play_when_active", sound);
         }
+        if (catalyst.mineHeadTexture() != null) {
+            var textures = new JsonObject();
+            textures.addProperty("small", catalyst.mineHeadTexture().small().toString());
+            textures.addProperty("large", catalyst.mineHeadTexture().large().toString());
+            textures.addProperty("huge", catalyst.mineHeadTexture().huge().toString());
+            textures.addProperty("blend_mode", catalyst.mineHeadTexture().blendMode().getSerializedName());
+            root.add("mine_head_texture", textures);
+        }
         var requirements = new JsonArray();
         for (var requirement : catalyst.requirements()) {
             var json = new JsonObject();

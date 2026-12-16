@@ -94,7 +94,8 @@ public class MiningStats implements ISidedNBTSerializable<CompoundTag> {
                 .flatMap(ip -> ip.catalystHandler.getCurrentActiveCRSes().stream())
                 .distinct()
                 .map(crsId -> CatalystRequirementSet.get(process.level.registryAccess(), crsId))
-                .sorted(Comparator.comparingInt(crs -> crs.value().displayPriority))
+                .sorted(Comparator.comparingInt((Holder<CatalystRequirementSet> holder) -> holder.value().displayPriority)
+                        .thenComparing(holder -> CatalystRequirementSet.id(holder).toString()))
                 .toList();
     }
 

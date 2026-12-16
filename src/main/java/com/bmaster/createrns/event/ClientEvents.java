@@ -12,6 +12,7 @@ import com.bmaster.createrns.content.deposit.claiming.DepositClaimerOutlineRende
 import com.bmaster.createrns.content.deposit.info.FoundDepositClientCache;
 import com.bmaster.createrns.content.deposit.info.sync.FoundDepositsSnapshotC2SPayload;
 import com.bmaster.createrns.content.deposit.mining.MinerEffectsGenerator;
+import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadModels;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
 import com.bmaster.createrns.content.deposit.operating.DepositDetectionOutlineRenderer;
 import com.bmaster.createrns.content.deposit.scanning.DepositScannerClientHandler;
@@ -82,6 +83,12 @@ public class ClientEvents {
         DepositClaimerInstanceHolder.clear();
         DepositDetectionOutlineRenderer.reset();
         MinerEffectsGenerator.clearState();
+        MineHeadModels.clear();
+    }
+
+    @SubscribeEvent
+    public static void onModelBakingCompleted(ModelEvent.BakingCompleted event) {
+        MineHeadModels.clear();
     }
 
     @SubscribeEvent

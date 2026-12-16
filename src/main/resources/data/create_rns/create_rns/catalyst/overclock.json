@@ -1,6 +1,12 @@
 {
   "chance_multiplier": 2.0,
   "optional": true,
+  "mine_head_texture": {
+    "small": "create_rns:block/mine_head_overclocked",
+    "large": "create_rns:block/mine_head_large_overclocked",
+    "huge": "create_rns:block/mine_head_huge_overclocked",
+    "blend_mode": "overlay"
+  },
   "requirements": [
     {
       "type": "fluid",

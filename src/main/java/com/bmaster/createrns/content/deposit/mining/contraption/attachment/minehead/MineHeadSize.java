@@ -21,6 +21,7 @@ public enum MineHeadSize implements StringRepresentable {
             1,
             0,
             "block/mine_head",
+            "block/mine_head",
             1,
             0f,
             0.25f,
@@ -32,6 +33,7 @@ public enum MineHeadSize implements StringRepresentable {
             3,
             1,
             "block/mine_head_large",
+            "block/mine_head_large",
             2,
             0.248f,
             0.5f,
@@ -42,7 +44,8 @@ public enum MineHeadSize implements StringRepresentable {
             (5 * 5 - 4) * 2 + 5,
             5,
             3,
-            "block/mine_head_large",
+            "block/mine_head_huge",
+            "block/mine_head_huge",
             3.63f,
             0.3604f,
             0.8f,
@@ -54,6 +57,7 @@ public enum MineHeadSize implements StringRepresentable {
     public final int particleCount;
     public final int tipOffset;
     public final ResourceLocation model;
+    public final ResourceLocation texture;
     public final float modelScale;
     public final float modelOffset;
 
@@ -65,7 +69,7 @@ public enum MineHeadSize implements StringRepresentable {
 
     MineHeadSize(
             IntSupplier miningRadius, int materialCount, int particleCount, int tipOffset,
-            String modelPath, float modelScale, float modelOffset,
+            String modelPath, String texturePath, float modelScale, float modelOffset,
             float crossSublevelDetectionRadius, float crossSublevelDetectionLength, float crossSublevelDetectionOffset
     ) {
         this.miningRadius = miningRadius;
@@ -73,6 +77,7 @@ public enum MineHeadSize implements StringRepresentable {
         this.particleCount = particleCount;
         this.tipOffset = tipOffset;
         this.model = CreateRNS.asResource(modelPath);
+        this.texture = CreateRNS.asResource(texturePath);
         this.modelScale = modelScale;
         this.modelOffset = modelOffset;
         this.crossSublevelDetectionRadius = crossSublevelDetectionRadius;

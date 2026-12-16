@@ -8,6 +8,7 @@ import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestRunner;
 import com.bmaster.createrns.compat.kubejs.util.StartupErrorTestHelper;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
+import com.bmaster.createrns.util.BlendMode;
 import com.bmaster.createrns.util.CodecHelper;
 import com.google.gson.JsonObject;
 import dev.latvian.mods.kubejs.script.SourceLine;
@@ -30,6 +31,46 @@ public class CatalystKubeBuilderGameTest {
     @GameTest(template = "empty16x16")
     public void catalystBuilderScenarios(GameTestHelper helper) {
         RNSKubeJSBuilderTestRunner.runAll(helper, CatalystKubeBuilderGameTest.class);
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void mineHeadTextureBlendModesWorkFromJavaScript(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var modes = List.of("default", "normal", "overlay");
+        for (var mode : modes) {
+            var builder = context.catalysts().create("create_rns:test_js_texture_" + mode).fluid("water", 1);
+            var cx = new ContextFactory().enter();
+            var scope = cx.initStandardObjects();
+            scope.put(cx, "builder", scope, cx.javaToJS(builder, scope));
+            var modeArgument = mode.equals("default") ? "" : ", '" + mode + "'";
+            var result = cx.evaluateString(scope,
+                    "builder.mineHeadTexture('test:small', 'test:large', 'test:huge'" + modeArgument + ");",
+                    "mine_head_textures.js", 1, null);
+            helper.assertTrue(Wrapper.unwrapped(result) == builder, "Both texture overloads support chaining");
+        }
+        var generated = context.assembleData();
+        for (var mode : modes) {
+            var json = generated.jsonObject(catalystPath(CreateRNS.asResource("test_js_texture_" + mode)));
+            var expected = mode.equals("overlay") ? BlendMode.OVERLAY : BlendMode.NORMAL;
+            helper.assertValueEqual(json.getAsJsonObject("mine_head_texture").get("blend_mode").getAsString(),
+                    expected.getSerializedName(), "Generated JSON retains the selected mode");
+            var decoded = CatalystRequirementSet.CODEC.parse(CodecHelper.registries(helper.raw()), json).getOrThrow();
+            helper.assertValueEqual(decoded.mineHeadTexture.orElseThrow().blendMode(), expected,
+                    "The runtime catalyst receives the mode selected in JavaScript");
+        }
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void mineHeadTexturesRejectInvalidBlendModes(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var builder = context.catalysts().create("create_rns:test_invalid_texture_blends").fluid("water", 1);
+        for (var mode : List.of("", "multiply", "OVERLAY")) {
+            assertFatalBuilderError(helper, builder, "Unknown mine head texture blend mode",
+                    () -> builder.mineHeadTexture("test:small", "test:large", "test:huge", mode));
+        }
+        assertFatalBuilderError(helper, builder, "Unknown mine head texture blend mode",
+                () -> builder.mineHeadTexture("test:small", "test:large", "test:huge", null));
+        helper.assertValueEqual(context.assembleData().size(), 0, "Invalid blend modes emit no catalyst resources");
     }
 
     @RNSKubeJSBuilderTest
@@ -351,6 +392,8 @@ public class CatalystKubeBuilderGameTest {
                 .hideIfPresent("create_rns:overclock")
                 .hideIfPresent("create_rns:resonance")
                 .playWhenActive("create_rns:mining")
+                .mineHeadTexture("create_rns:block/mine_head_overclocked", "create_rns:block/mine_head_large_overclocked",
+                        "create_rns:block/mine_head_huge_overclocked")
                 .attachment("stone")
                 .fluid("lava", 250);
 
@@ -370,6 +413,11 @@ public class CatalystKubeBuilderGameTest {
                 "create_rns:resonance");
         helper.assertValueEqual(json.getAsJsonObject("play_when_active").get("sound_id").getAsString(),
                 "create_rns:mining", "play-when-active sound id");
+
+        var textures = json.getAsJsonObject("mine_head_texture");
+        helper.assertValueEqual(textures.get("small").getAsString(), "create_rns:block/mine_head_overclocked", "small texture");
+        helper.assertValueEqual(textures.get("large").getAsString(), "create_rns:block/mine_head_large_overclocked", "large texture");
+        helper.assertValueEqual(textures.get("huge").getAsString(), "create_rns:block/mine_head_huge_overclocked", "huge texture");
 
         var requirements = json.getAsJsonArray("requirements");
         helper.assertValueEqual(requirements.size(), 2, "requirement count");

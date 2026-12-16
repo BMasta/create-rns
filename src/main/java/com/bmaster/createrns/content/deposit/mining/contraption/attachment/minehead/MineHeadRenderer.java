@@ -5,10 +5,8 @@ import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRende
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.transform.Scale;
 import dev.engine_room.flywheel.lib.transform.Translate;
-import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -41,10 +39,11 @@ public class MineHeadRenderer extends SmartBlockEntityRenderer<MineHeadBlockEnti
         if (VisualizationManager.supportsVisualization(be.getLevel())) return;
 
         var bs = be.getBlockState();
-        var superBuffer = CachedBuffers.block(bs);
+        var model = MineHeadModels.get(new MineHeadModels.ModelVariantKey(bs, be.activeTextures));
+        var superBuffer = MineHeadModels.getBuffer(model);
 
         applyLocalTransforms(superBuffer, bs)
                 .light(light)
-                .renderInto(ms, buf.getBuffer(RenderType.solid()));
+                .renderInto(ms, buf.getBuffer(model.renderType()));
     }
 }

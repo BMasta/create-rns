@@ -1,12 +1,12 @@
 {
   "variants": {
     "assembled=false,face=ceiling,facing=east,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 270
     },
     "assembled=false,face=ceiling,facing=east,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 270
     },
@@ -31,12 +31,12 @@
       "y": 270
     },
     "assembled=false,face=ceiling,facing=north,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 180
     },
     "assembled=false,face=ceiling,facing=north,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 180
     },
@@ -61,11 +61,11 @@
       "y": 180
     },
     "assembled=false,face=ceiling,facing=south,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180
     },
     "assembled=false,face=ceiling,facing=south,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180
     },
     "assembled=false,face=ceiling,facing=south,size=large,waterlogged=false": {
@@ -85,12 +85,12 @@
       "x": 180
     },
     "assembled=false,face=ceiling,facing=west,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 90
     },
     "assembled=false,face=ceiling,facing=west,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 90
     },
@@ -115,11 +115,11 @@
       "y": 90
     },
     "assembled=false,face=floor,facing=east,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 90
     },
     "assembled=false,face=floor,facing=east,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 90
     },
     "assembled=false,face=floor,facing=east,size=large,waterlogged=false": {
@@ -139,10 +139,10 @@
       "y": 90
     },
     "assembled=false,face=floor,facing=north,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large"
+      "model": "create_rns:block/mine_head_huge"
     },
     "assembled=false,face=floor,facing=north,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large"
+      "model": "create_rns:block/mine_head_huge"
     },
     "assembled=false,face=floor,facing=north,size=large,waterlogged=false": {
       "model": "create_rns:block/mine_head_large"
@@ -157,11 +157,11 @@
       "model": "create_rns:block/mine_head"
     },
     "assembled=false,face=floor,facing=south,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 180
     },
     "assembled=false,face=floor,facing=south,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 180
     },
     "assembled=false,face=floor,facing=south,size=large,waterlogged=false": {
@@ -181,11 +181,11 @@
       "y": 180
     },
     "assembled=false,face=floor,facing=west,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 270
     },
     "assembled=false,face=floor,facing=west,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 270
     },
     "assembled=false,face=floor,facing=west,size=large,waterlogged=false": {
@@ -205,12 +205,12 @@
       "y": 270
     },
     "assembled=false,face=wall,facing=east,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 90
     },
     "assembled=false,face=wall,facing=east,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 90
     },
@@ -235,11 +235,11 @@
       "y": 90
     },
     "assembled=false,face=wall,facing=north,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90
     },
     "assembled=false,face=wall,facing=north,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90
     },
     "assembled=false,face=wall,facing=north,size=large,waterlogged=false": {
@@ -259,12 +259,12 @@
       "x": 90
     },
     "assembled=false,face=wall,facing=south,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 180
     },
     "assembled=false,face=wall,facing=south,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 180
     },
@@ -289,12 +289,12 @@
       "y": 180
     },
     "assembled=false,face=wall,facing=west,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 270
     },
     "assembled=false,face=wall,facing=west,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 270
     },
@@ -319,12 +319,12 @@
       "y": 270
     },
     "assembled=true,face=ceiling,facing=east,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 270
     },
     "assembled=true,face=ceiling,facing=east,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 270
     },
@@ -349,12 +349,12 @@
       "y": 270
     },
     "assembled=true,face=ceiling,facing=north,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 180
     },
     "assembled=true,face=ceiling,facing=north,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 180
     },
@@ -379,11 +379,11 @@
       "y": 180
     },
     "assembled=true,face=ceiling,facing=south,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180
     },
     "assembled=true,face=ceiling,facing=south,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180
     },
     "assembled=true,face=ceiling,facing=south,size=large,waterlogged=false": {
@@ -403,12 +403,12 @@
       "x": 180
     },
     "assembled=true,face=ceiling,facing=west,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 90
     },
     "assembled=true,face=ceiling,facing=west,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 180,
       "y": 90
     },
@@ -433,11 +433,11 @@
       "y": 90
     },
     "assembled=true,face=floor,facing=east,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 90
     },
     "assembled=true,face=floor,facing=east,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 90
     },
     "assembled=true,face=floor,facing=east,size=large,waterlogged=false": {
@@ -457,10 +457,10 @@
       "y": 90
     },
     "assembled=true,face=floor,facing=north,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large"
+      "model": "create_rns:block/mine_head_huge"
     },
     "assembled=true,face=floor,facing=north,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large"
+      "model": "create_rns:block/mine_head_huge"
     },
     "assembled=true,face=floor,facing=north,size=large,waterlogged=false": {
       "model": "create_rns:block/mine_head_large"
@@ -475,11 +475,11 @@
       "model": "create_rns:block/mine_head"
     },
     "assembled=true,face=floor,facing=south,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 180
     },
     "assembled=true,face=floor,facing=south,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 180
     },
     "assembled=true,face=floor,facing=south,size=large,waterlogged=false": {
@@ -499,11 +499,11 @@
       "y": 180
     },
     "assembled=true,face=floor,facing=west,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 270
     },
     "assembled=true,face=floor,facing=west,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "y": 270
     },
     "assembled=true,face=floor,facing=west,size=large,waterlogged=false": {
@@ -523,12 +523,12 @@
       "y": 270
     },
     "assembled=true,face=wall,facing=east,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 90
     },
     "assembled=true,face=wall,facing=east,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 90
     },
@@ -553,11 +553,11 @@
       "y": 90
     },
     "assembled=true,face=wall,facing=north,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90
     },
     "assembled=true,face=wall,facing=north,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90
     },
     "assembled=true,face=wall,facing=north,size=large,waterlogged=false": {
@@ -577,12 +577,12 @@
       "x": 90
     },
     "assembled=true,face=wall,facing=south,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 180
     },
     "assembled=true,face=wall,facing=south,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 180
     },
@@ -607,12 +607,12 @@
       "y": 180
     },
     "assembled=true,face=wall,facing=west,size=huge,waterlogged=false": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 270
     },
     "assembled=true,face=wall,facing=west,size=huge,waterlogged=true": {
-      "model": "create_rns:block/mine_head_large",
+      "model": "create_rns:block/mine_head_huge",
       "x": 90,
       "y": 270
     },

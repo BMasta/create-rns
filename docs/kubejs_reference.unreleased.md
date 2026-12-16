@@ -264,6 +264,18 @@ The specified sound event will be continuously played while the catalyst is acti
 
 * `soundId`: sound event id
 
+### `mineHeadTexture(small, large, huge)` (optional)
+### `mineHeadTexture(small, large, huge, blendMode)` (optional)
+
+Adds an overlay to the mine head texture while this catalyst is active. All three textures are required.
+Overlays from all active catalysts are blended onto the base texture.
+Catalysts with the lowest `display_priority` are blended last.
+Textures must be static PNGs in a client resource pack under `assets/<namespace>/textures/block`.
+They must match the dimensions of the base textures ([small](../src/main/resources/assets/create_rns/textures/block/mine_head.png), [large](../src/main/resources/assets/create_rns/textures/block/mine_head_large.png), [huge](../src/main/resources/assets/create_rns/textures/block/mine_head_huge.png)).
+
+* `small`, `large`, `huge`: texture IDs such as `create_rns:block/mine_head_overclocked`
+* `blendMode`: `"normal"` (default) or `"overlay"` (see [here](https://www.w3.org/TR/compositing-1/#blendingseparable) for more info on blend modes)
+
 ## Adding new deposit blocks
 
 Create: Rock & Stone adds a custom block builder type: `create_rns:deposit`.
