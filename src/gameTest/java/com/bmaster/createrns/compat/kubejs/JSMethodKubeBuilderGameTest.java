@@ -5,7 +5,11 @@ import com.bmaster.createrns.compat.kubejs.deposit.structures.CreateStructureKub
 import com.bmaster.createrns.compat.kubejs.util.JSMethod;
 import com.bmaster.createrns.compat.kubejs.util.KubeSourceLine;
 import com.bmaster.createrns.compat.kubejs.util.KubeStartupException;
-import com.bmaster.createrns.compat.kubejs.util.StartupErrorTestHelper;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics.Diagnostic;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics.Severity;
+import com.bmaster.createrns.compat.kubejs.util.StartupDiagnosticsTestHelper;
+import com.bmaster.createrns.compat.kubejs.util.StartupJSObject;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeBuilder;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeEvent;
 import dev.latvian.mods.kubejs.script.ConsoleLine;
@@ -18,6 +22,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.helpers.NOPLogger;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestAssertions.assertThrows;
@@ -32,6 +39,96 @@ public class JSMethodKubeBuilderGameTest {
     @GameTest(template = "empty16x16")
     public void jsMethodBuilderScenarios(GameTestHelper helper) {
         RNSKubeJSBuilderTestRunner.runAll(helper, JSMethodKubeBuilderGameTest.class);
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void depositCallbacksShareDispatcherWithLegacyCalls(RNSKubeJSBuilderTestContext context) {
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "event", scope, Context.javaToJS(cx, context.structureSet(), scope));
+        cx.evaluateString(scope, """
+                var dimension = event.overworld();
+                dimension.deposit('create_rns:deposit_coal', true);
+                dimension.deposit('create_rns:deposit_iron', d => {
+                    dimension.deposit('create_rns:deposit_copper', 7);
+                    d.enableWorldgen(4);
+                });
+                dimension.deposit('create_rns:deposit_zinc', false);
+                dimension.deposit('create_rns:deposit_gold', function(d) { d.enableWorldgen(9); });
+                dimension.deposit('create_rns:deposit_lapis', 11, true);
+                dimension.deposit('create_rns:deposit_redstone', d => d.at(16, 48));
+                dimension.deposit('create_rns:deposit_tin');
+                dimension.deposit('create_rns:deposit_lead', d => {});
+                dimension.spacing(24).separation(4);
+                """, SCRIPT_NAME, 1, null);
+
+        var helper = context.helper();
+        helper.assertTrue(context.validationErrors().isEmpty(), "Mixed callback and legacy calls remain valid");
+        var dimension = context.structureSet().overworld();
+        helper.assertValueEqual(dimension.selectedStructures().size(), 9, "Every overload keeps its selection");
+        var worldgen = dimension.worldgenStructures();
+        helper.assertValueEqual(worldgen.size(), 6, "Manual-only callbacks and the false overload disable random generation");
+        var expectedWeights = Map.of("deposit_iron", 4, "deposit_copper", 7, "deposit_gold", 9, "deposit_lapis", 11);
+        for (var expected : expectedWeights.entrySet()) {
+            var entry = worldgen.stream().filter(value -> value.id().equals(CreateRNS.asResource(expected.getKey())))
+                    .findFirst().orElseThrow();
+            helper.assertValueEqual(entry.resolvedWeight(), expected.getValue(), "Weight for " + entry.id());
+        }
+        var generated = context.assembleData();
+        helper.assertValueEqual(generated.jsonObject(CreateRNS.asResource("worldgen/structure/deposit_redstone"))
+                .getAsJsonArray("manual_placements").size(), 1, "Arrow callback records its manual position");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("worldgen/structure_set/manual/deposit_lead")),
+                "Empty callback does not generate a manual structure set");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void depositCallbacksKeepLegacyOverloadsAndDimensionChaining(RNSKubeJSBuilderTestContext context) {
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        scope.put(cx, "event", scope, Context.javaToJS(cx, context.structureSet(), scope));
+        cx.evaluateString(scope, """
+                event.overworld()
+                    .deposit('create_rns:deposit_coal', d => d
+                        .at(-1, -1)
+                        .at(32, 48, 'create_rns:ore_deposit_large'))
+                    .deposit('create_rns:deposit_iron', d => d.enableWorldgen(23).enableWorldgen().at(64, 80))
+                    .deposit('create_rns:deposit_copper', false)
+                    .deposit('create_rns:deposit_gold', 7)
+                    .deposit('create_rns:deposit_zinc')
+                    .spacing(24).separation(4);
+                """, SCRIPT_NAME, 1, null);
+        var helper = context.helper();
+        var generated = context.assembleData();
+        helper.assertTrue(context.validationErrors().isEmpty(), "Callback configuration must be valid");
+        var resources = context.resources();
+        var worldgen = resources.structureSets.get(0).structureIds();
+        helper.assertValueEqual(worldgen.size(), 3, "Only opted-in and legacy default deposits generate randomly");
+        helper.assertValueEqual(worldgen.stream()
+                .filter(entry -> entry.structureId().equals(CreateRNS.asResource("deposit_iron")))
+                .findFirst().orElseThrow().weight(), 23, "JavaScript weight overload survives a later no-argument call");
+        helper.assertFalse(worldgen.stream().anyMatch(entry -> entry.structureId().equals(CreateRNS.asResource("deposit_coal"))),
+                "Callback without enableWorldgen must not generate randomly");
+        var coal = generated.jsonObject(CreateRNS.asResource("worldgen/structure/deposit_coal"));
+        var placements = coal.getAsJsonArray("manual_placements");
+        helper.assertValueEqual(placements.size(), 2, "Repeated at calls accumulate on coal");
+        helper.assertValueEqual(placements.get(0).getAsJsonObject().get("x").getAsInt(), -1, "Negative center");
+        helper.assertFalse(placements.get(0).getAsJsonObject().has("template"), "Unspecified template stays weighted");
+        helper.assertValueEqual(placements.get(1).getAsJsonObject().get("template").getAsString(),
+                "create_rns:ore_deposit_large", "Location template override");
+        helper.assertValueEqual(generated.jsonObject(CreateRNS.asResource("worldgen/structure/deposit_iron"))
+                .getAsJsonArray("manual_placements").size(), 1, "Callbacks do not share placement state");
+        var coalSet = generated.jsonObject(CreateRNS.asResource("worldgen/structure_set/manual/deposit_coal"));
+        helper.assertValueEqual(coalSet.getAsJsonArray("structures").size(), 1, "One structure per manual set");
+        helper.assertValueEqual(coalSet.getAsJsonObject("placement").get("type").getAsString(),
+                "create_rns:manual_deposit", "Custom placement type");
+        helper.assertValueEqual(coalSet.getAsJsonObject("placement").get("structure").getAsString(),
+                "create_rns:deposit_coal", "All positions are read from the selected structure");
+        helper.assertTrue(generated.hasJson(CreateRNS.asResource("worldgen/structure_set/manual/deposit_iron")),
+                "Random generation and manual generation can both be enabled");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("worldgen/structure_set/manual/deposit_copper")),
+                "No manual set for a deposit without at calls");
+        helper.assertFalse(generated.hasJson(CreateRNS.asResource("worldgen/structure_set/manual/deposit_gold")),
+                "Legacy random-only selections do not create manual sets");
     }
 
     @RNSKubeJSBuilderTest
@@ -52,7 +149,7 @@ public class JSMethodKubeBuilderGameTest {
         context.helper().assertValueEqual(builder.structureSetWeight(), 3, "Configured structure weight");
         context.helper().assertTrue(builder.isValid(), "Valid JavaScript calls must not invalidate the builder");
 
-        var issues = StartupErrorTestHelper.capture(() -> cx.evaluateString(scope, "builder.weight(0)",
+        var issues = StartupDiagnosticsTestHelper.captureErrors(() -> cx.evaluateString(scope, "builder.weight(0)",
                 SCRIPT_NAME, 1, null));
         context.helper().assertValueEqual(issues.size(), 1, "Rejected weight reports once");
         context.helper().assertValueEqual(issues.get(0).message(), "Structure set weight must be positive",
@@ -235,7 +332,7 @@ public class JSMethodKubeBuilderGameTest {
             context.assembleData();
             context.helper().assertTrue(console.errors.isEmpty(),
                     "Datapack generation must defer errors until the server reload hook");
-            context.processor().reportErrors();
+            context.processor().reportDiagnostics();
             context.helper().assertValueEqual(console.errors.size(), 1, "Server reload captures the deferred error");
 
             context.assembleData();
@@ -246,7 +343,7 @@ public class JSMethodKubeBuilderGameTest {
             // KubeJS clears these collections when loading scripts on the next server reload.
             console.errors.clear();
             console.warnings.clear();
-            context.processor().reportErrors();
+            context.processor().reportDiagnostics();
         } finally {
             ConsoleJS.SERVER = previous;
         }
@@ -266,7 +363,7 @@ public class JSMethodKubeBuilderGameTest {
         var event = new ReportingEvent();
         scope.put(cx, "event", scope, Context.javaToJS(cx, event, scope));
 
-        var issues = StartupErrorTestHelper.capture(() -> {
+        var issues = StartupDiagnosticsTestHelper.captureErrors(() -> {
             cx.evaluateString(scope, """
                     var builder = event.create();
                     builder.withCallback(() => {
@@ -284,11 +381,59 @@ public class JSMethodKubeBuilderGameTest {
     }
 
     @RNSKubeJSBuilderTest
+    private static void warningsKeepBuildersValidAndPreserveCallSources(RNSKubeJSBuilderTestContext context) {
+        var cx = Context.enter();
+        var scope = cx.initStandardObjects();
+        var event = new ReportingEvent();
+        scope.put(cx, "event", scope, Context.javaToJS(cx, event, scope));
+        var diagnostics = StartupDiagnosticsTestHelper.capture(() -> {
+            cx.evaluateString(scope, """
+                    var builder = event.create();
+                    builder.reportWarning();
+                    builder.withCallback(() => {
+                        builder.reportWarning();
+                    });
+                    """, SCRIPT_NAME, 1, null);
+            event.builder.warn("After script");
+        });
+        var helper = context.helper();
+        helper.assertValueEqual(diagnostics.stream().map(Diagnostic::severity).toList(),
+                List.of(Severity.WARNING, Severity.WARNING, Severity.ERROR, Severity.WARNING),
+                "Warnings and nonfatal errors share capture order");
+        helper.assertValueEqual(diagnostics.stream().map(Diagnostic::source).toList(), List.of(
+                new KubeSourceLine(SCRIPT_NAME, 2), new KubeSourceLine(SCRIPT_NAME, 4),
+                new KubeSourceLine(SCRIPT_NAME, 3), new KubeSourceLine(SCRIPT_NAME, 1)),
+                "Both severities use active calls, restored calls and the creation line");
+        helper.assertTrue(event.builder.isValid(), "Warnings and nonfatal errors leave the builder valid");
+        event.builder.invalidate();
+        StartupDiagnosticsTestHelper.capture(() -> event.builder.warn("Already invalid"));
+        helper.assertFalse(event.builder.isValid(), "Warnings do not restore invalid builders");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void nestedDiagnosticCaptureRestoresOuterScopeAfterFailure(RNSKubeJSBuilderTestContext context) {
+        var inner = new ArrayList<Diagnostic>();
+        var outer = StartupDiagnosticsTestHelper.capture(() -> {
+            KubeStartupDiagnostics.warn("before", INNER_SOURCE);
+            assertThrows(context.helper(), IllegalStateException.class, FAILURE_MESSAGE, () ->
+                    KubeStartupDiagnostics.capture(inner, () -> {
+                        KubeStartupDiagnostics.error("inner", INNER_SOURCE);
+                        throw new IllegalStateException(FAILURE_MESSAGE);
+                    }));
+            KubeStartupDiagnostics.error("after", INNER_SOURCE);
+        });
+        context.helper().assertValueEqual(outer.stream().map(Diagnostic::message).toList(), List.of("before", "after"),
+                "Nested capture stays isolated and restores the outer scope after failure");
+        context.helper().assertValueEqual(inner.stream().map(Diagnostic::message).toList(), List.of("inner"),
+                "Failed capture retains its own diagnostics for reporting");
+    }
+
+    @RNSKubeJSBuilderTest
     private static void rejectedCatalystSetterAllowsTheScriptToContinue(RNSKubeJSBuilderTestContext context) {
         var cx = Context.enter();
         var scope = cx.initStandardObjects();
         scope.put(cx, "event", scope, Context.javaToJS(cx, context.catalysts(), scope));
-        var issues = StartupErrorTestHelper.capture(() -> cx.evaluateString(scope, """
+        var issues = StartupDiagnosticsTestHelper.captureErrors(() -> cx.evaluateString(scope, """
                 var builder = event.create('create_rns:bad_item').fluid('water', 1);
                 builder.representativeItem('missing:not_an_item').displayName('Invalid catalyst');
                 event.create('create_rns:bad_attachment').attachment(null);
@@ -370,7 +515,7 @@ public class JSMethodKubeBuilderGameTest {
     private static void fatalAndNonfatalValidationErrorsAreReportedOnce(RNSKubeJSBuilderTestContext context) {
         for (boolean fatal : new boolean[]{true, false}) {
             var builder = new ValidationBuilder(value -> value.error(FAILURE_MESSAGE, fatal));
-            var errors = StartupErrorTestHelper.capture(() -> {
+            var errors = StartupDiagnosticsTestHelper.captureErrors(() -> {
                 context.helper().assertValueEqual(builder.isValid(), !fatal, "Fatal flag determines validity");
                 context.helper().assertValueEqual(builder.isValid(), !fatal, "Cached validity is unchanged");
             });
@@ -464,6 +609,11 @@ public class JSMethodKubeBuilderGameTest {
     }
 
     public static class ReportingBuilder extends TestBuilder {
+        @JSMethod
+        public void reportWarning() {
+            warn("Inside script");
+        }
+
         @JSMethod
         public void reportIssue() {
             error("Inside script", false);

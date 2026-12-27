@@ -1,0 +1,9 @@
+{
+  "structures": [
+    { "structure": "create_rns_test:manual_deposit", "weight": 1 }
+  ],
+  "placement": {
+    "type": "create_rns:manual_deposit",
+    "structure": "create_rns_test:manual_deposit"
+  }
+}

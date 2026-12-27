@@ -1,6 +1,6 @@
 package com.bmaster.createrns.compat.kubejs;
 
-import com.bmaster.createrns.compat.kubejs.util.StartupErrorTestHelper;
+import com.bmaster.createrns.compat.kubejs.util.StartupDiagnosticsTestHelper;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -73,7 +73,7 @@ public final class RNSKubeJSBuilderTestAssertions {
             RNSKubeJSBuilderTestHelper helper, StartupKubeBuilder builder, String messagePart,
             Supplier<? extends StartupKubeBuilder> call
     ) {
-        var issues = StartupErrorTestHelper.capture(() ->
+        var issues = StartupDiagnosticsTestHelper.captureErrors(() ->
                 helper.assertTrue(call.get() == builder, "Rejected setter must return its builder"));
         helper.assertValueEqual(issues.size(), 1, "Expected one diagnostic per rejected setter");
         helper.assertTrue(issues.get(0).message().contains(messagePart), "Unexpected diagnostic: " + issues);

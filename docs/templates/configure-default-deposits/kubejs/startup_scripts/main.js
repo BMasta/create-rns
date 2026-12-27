@@ -19,32 +19,44 @@ StartupEvents.rnsDepositStructures(event => {
 StartupEvents.rnsEnableDeposits(event => {
   // Call overworld() without deposits to disable all overworld deposits.
   event.overworld()
-    // Keep the deposits you want. Setting the second argument to false will disable worldgen, but keep the deposit enabled.
-    .deposit('create_rns:deposit_coal', true)
-    .deposit('create_rns:deposit_iron', true)
-    .deposit('create_rns:deposit_copper', true)
-    .deposit('create_rns:deposit_zinc', true)
-    .deposit('create_rns:deposit_gold', true)
-    .deposit('create_rns:deposit_lapis', true)
-    .deposit('create_rns:deposit_redstone', true)
-    .deposit('create_rns:deposit_tin', true)
-    .deposit('create_rns:deposit_osmium', true)
-    .deposit('create_rns:deposit_lead', true)
-    .deposit('create_rns:deposit_nickel', true)
-    .deposit('create_rns:deposit_silver', true)
-    .deposit('create_rns:deposit_platinum', true)
-    .deposit('create_rns:deposit_uranium', true)
-    .deposit('create_rns:deposit_thorium', true)
+    // Keep the deposits you want. Remove enableWorldgen() to disable worldgen while keeping deposits enabled.
+    .deposit('create_rns:deposit_coal', d => d.enableWorldgen())
+    // You can also pass weight to enableWorldgen().
+    // Here, iron deposits will spawn twice as often as their default weight of 50 is overridden with 100.
+    .deposit('create_rns:deposit_iron', d => d.enableWorldgen(100))
+    // You can specify desired deposit locations manually.
+    // Only one deposit per chunk is allowed.
+    // Deposits will not spawn over void.
+    // Nether has additional rules that may invalidate a position, so use it there at your own risk!
+    .deposit('create_rns:deposit_copper', d => d
+        .at(16, 48)
+        .at(2000, 1600))
+    // Worldgen can be combined with manual positions.
+    .deposit('create_rns:deposit_zinc', d => d
+        .at(32, 48)
+        .at(2000, 1600)
+        .enableWorldgen())
+    .deposit('create_rns:deposit_gold', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_lapis', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_redstone', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_tin', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_osmium', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_lead', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_nickel', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_silver', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_platinum', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_uranium', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_thorium', d => d.enableWorldgen())
     // Average distance between deposits in chunks
     .spacing(24)
     // Minimum distance between deposits in chunks
     .separation(4)
 
   event.nether()
-    .deposit('create_rns:deposit_nether_gold', true)
-    .deposit('create_rns:deposit_nether_quartz', true)
-    .deposit('create_rns:deposit_nether_cobalt', true)
-    .deposit('create_rns:deposit_nether_wolframite', true)
+    .deposit('create_rns:deposit_nether_gold', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_nether_quartz', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_nether_cobalt', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_nether_wolframite', d => d.enableWorldgen())
     .spacing(8)
     .separation(2)
 })

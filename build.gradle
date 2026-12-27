@@ -9,6 +9,7 @@ plugins {
 def gameTestSourceSet = sourceSets.create('gameTest')
 def dataRunSourceSet = sourceSets.create('dataRun')
 def gameTestUniverseDir = layout.buildDirectory.dir('gametest')
+def gameTestRunDir = gameTestUniverseDir.map { it.dir('run') }
 
 def resetGameTestWorld = tasks.register('resetGameTestWorld', Delete) {
     description = 'Removes only the disposable GameTest world before a test launch.'
@@ -17,6 +18,10 @@ def resetGameTestWorld = tasks.register('resetGameTestWorld', Delete) {
 
 tasks.matching { it.name == 'prepareRunGameTestServer' }.configureEach {
     dependsOn resetGameTestWorld
+    // IDE launches execute this preparation task before starting Java in the isolated directory.
+    doLast {
+        mkdir gameTestRunDir.get().asFile
+    }
 }
 
 version = mod_version
@@ -112,6 +117,8 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
+            // Keep development KubeJS scripts and configs from overriding test fixtures.
+            workingDirectory gameTestRunDir.get().asFile
             property 'forge.enabledGameTestNamespaces', mod_id
             source gameTestSourceSet
             // Test fixtures must only be part of the mod for GameTest launches.

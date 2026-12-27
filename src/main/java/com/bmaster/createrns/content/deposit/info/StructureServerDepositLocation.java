@@ -4,6 +4,9 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSPacks;
 import com.bmaster.createrns.content.deposit.scanning.DepositScannerLocateContext;
 import com.bmaster.createrns.content.deposit.scanning.DepositScannerLocateContext.DepositCandidateFilter;
+import com.bmaster.createrns.content.deposit.worldgen.DepositStructure;
+import com.bmaster.createrns.content.deposit.worldgen.ManualStructurePlacement;
+import com.bmaster.createrns.mixin.ChunkMapAccessor;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -13,6 +16,7 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -76,7 +80,12 @@ public class StructureServerDepositLocation extends ServerDepositLocation {
             }
         }
 
-        return (hit != null) ? new StructureServerDepositLocation(sl, depKey, new ChunkPos(hit.getFirst())) : null;
+        var nearest = hit != null ? new StructureServerDepositLocation(sl, depKey, new ChunkPos(hit.getFirst())) : null;
+        var manual = getNearestManual(sl, HolderSet.direct(targetStructure), pos, allowFound, searchRadiusChunks);
+        if (nearest != null) nearest.computePreciseLocation();
+        if (manual == null) return nearest;
+        if (nearest == null) return manual;
+        return manual.getLocation().distSqr(pos) < nearest.getLocation().distSqr(pos) ? manual : nearest;
     }
 
     /// Find nearest structure using a tag
@@ -111,18 +120,52 @@ public class StructureServerDepositLocation extends ServerDepositLocation {
             }
         }
 
-        if (hit == null) return null;
-        var s = hit.getSecond();
-        if (s == null) return null;
-        var depKey = reg.getResourceKey(s.get()).orElse(null);
-        if (depKey == null) return null;
-        return new StructureServerDepositLocation(sl, depKey, new ChunkPos(hit.getFirst()));
+        var depKey = hit == null ? null : hit.getSecond().unwrapKey().orElse(null);
+        var nearest = depKey == null ? null : new StructureServerDepositLocation(sl, depKey, new ChunkPos(hit.getFirst()));
+        var manual = getNearestManual(sl, namedDepHS, pos, allowFound, searchRadiusChunks);
+        if (nearest != null) nearest.computePreciseLocation();
+        if (manual == null) return nearest;
+        if (nearest == null) return manual;
+        return manual.getLocation().distSqr(pos) < nearest.getLocation().distSqr(pos) ? manual : nearest;
+    }
+
+    /// Vanilla structure search does not look at custom placements
+    private static @Nullable StructureServerDepositLocation getNearestManual(
+            ServerLevel level, HolderSet<Structure> structures, BlockPos pos, boolean allowFound, int searchRadiusChunks
+    ) {
+        StructureServerDepositLocation nearest = null;
+        double distance = Double.MAX_VALUE;
+        var origin = new ChunkPos(pos);
+        var generatorState = level.getChunkSource().getGeneratorState();
+        for (var holder : structures) {
+            if (!(holder.value() instanceof DepositStructure deposit)) continue;
+            var key = holder.unwrapKey().orElse(null);
+            if (key == null) continue;
+            // Only consider manual placements enabled for this dimension's biome source.
+            if (generatorState.getPlacementsForStructure(holder).stream()
+                    .noneMatch(ManualStructurePlacement.class::isInstance)) continue;
+            for (var placement : deposit.manualPlacements()) {
+                var chunk = placement.chunkPos();
+                if (chunk.getChessboardDistance(origin) > searchRadiusChunks) continue;
+                var candidate = new StructureServerDepositLocation(level, key, chunk);
+                if (!allowFound && candidate.isFound(level)) continue;
+                candidate.computePreciseLocation();
+                if (!candidate.isValid()) continue;
+                double candidateDistance = candidate.getLocation().distSqr(pos);
+                if (candidateDistance >= distance) continue;
+                nearest = candidate;
+                distance = candidateDistance;
+            }
+        }
+        return nearest;
     }
 
     public static StructureServerDepositLocation of(ServerLevel sl, CompoundTag nbt) {
         var key = ResourceKey.create(Registries.STRUCTURE, ResourceLocation.parse(nbt.getString("id")));
         var origin = new ChunkPos(nbt.getLong("start_chunk"));
-        return new StructureServerDepositLocation(sl, key, origin);
+        var location = new StructureServerDepositLocation(sl, key, origin);
+        if (nbt.contains("center", Tag.TAG_LONG)) location.center = BlockPos.of(nbt.getLong("center"));
+        return location;
     }
 
     private static int getSpacing(ServerLevel sl, ResourceKey<Structure> key) {
@@ -155,6 +198,8 @@ public class StructureServerDepositLocation extends ServerDepositLocation {
                 .orElse(-1);
         if (spacing == -1) {
             spacing = RNSPacks.DEFAULT_SPACING;
+            // Manual deposit search does not require spacing and manual-only deposits are not expected to have it defined
+            if (structure.value() instanceof DepositStructure deposit && !deposit.manualPlacements().isEmpty()) return spacing;
             var id = key == null ? "<unknown>" : key.location();
             CreateRNS.LOGGER.error("Failed to resolve spacing of structure {}. Using default spacing of {}",
                     id, spacing);
@@ -180,17 +225,18 @@ public class StructureServerDepositLocation extends ServerDepositLocation {
     public boolean computePreciseLocation() {
         if (center != null) return true;
 
-        // Compute structure start
-        if (start == null) {
-            var chunkAccess = level.getChunk(origin.x, origin.z, ChunkStatus.STRUCTURE_STARTS);
-            var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(key);
-            start = level.structureManager().getStartForStructure(SectionPos.bottomOf(chunkAccess), structure, chunkAccess);
-        }
+        var start = getStartIfLoaded();
         if (start == null || !start.isValid()) return false;
 
-        // Compute center if start is valid
         center = start.getBoundingBox().getCenter();
         return true;
+    }
+
+    @Override
+    public boolean isValid() {
+        var start = getStartIfLoaded();
+        if (start != null) return start.isValid();
+        return center != null || level.structureManager().shouldGenerateStructures();
     }
 
     @Override
@@ -209,6 +255,26 @@ public class StructureServerDepositLocation extends ServerDepositLocation {
         var root = new CompoundTag();
         root.putString("id", key.location().toString());
         root.putLong("start_chunk", origin.toLong());
+        if (center != null) root.putLong("center", center.asLong());
         return root;
+    }
+
+    private @Nullable StructureStart getStartIfLoaded() {
+        if (start != null) return start;
+        var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(key);
+        if (structure == null) return start = StructureStart.INVALID_START;
+
+        // Read completed structure starts without scheduling chunk loading or generation.
+        var holder = ((ChunkMapAccessor) level.getChunkSource().chunkMap)
+                .create_rns$getVisibleChunkIfPresent(origin.toLong());
+        if (holder == null) return null;
+        var future = holder.getFutureIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS);
+        var result = future.isCompletedExceptionally() ? null : future.getNow(null);
+        var chunk = result == null ? null : result.left().orElse(null);
+        if (chunk == null) return null;
+        start = level.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), structure, chunk);
+        // A loaded chunk with no start is known to be invalid; an unavailable chunk stays unresolved.
+        if (start == null) start = StructureStart.INVALID_START;
+        return start;
     }
 }

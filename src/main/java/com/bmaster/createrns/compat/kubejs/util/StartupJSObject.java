@@ -185,7 +185,7 @@ public final class StartupJSObject {
                 var previous = ACTIVE_CALL_SOURCE.get();
                 ACTIVE_CALL_SOURCE.set(source);
                 try {
-                    var result = delegate.call(cx, scope, thisObj, args);
+                    var result = selectDelegate(cx, args).call(cx, scope, thisObj, args);
                     if (!(object instanceof StartupKubeBuilder)
                             && Wrapper.unwrapped(result) instanceof StartupKubeBuilder builder) {
                         var created = builder.jsObject();
@@ -209,6 +209,36 @@ public final class StartupJSObject {
                 }
             }
             throw Context.reportRuntimeError("Invalid receiver for " + getFunctionName(), cx);
+        }
+
+        private NativeJavaMethod selectDelegate(Context cx, Object[] args) {
+            if (delegate.methods.length < 2 || Arrays.stream(args).noneMatch(Function.class::isInstance)) return delegate;
+
+            // Rhino ranks arrow functions as easier to convert to int than to a functional interface.
+            // Prefer applicable callback overloads, leaving their argument conversion and ambiguity checks to Rhino.
+            var callbacks = new ArrayList<MemberBox>();
+            for (var method : delegate.methods) {
+                var parameters = method.executable.getParameterTypes();
+                if (method.executable.isVarArgs() || parameters.length != args.length) continue;
+
+                boolean applicable = true;
+                for (int i = 0; i < args.length; i++) {
+                    var type = parameters[i];
+                    boolean functional = type.isInterface() && (type.isAnnotationPresent(FunctionalInterface.class)
+                            || Arrays.stream(type.getMethods()).filter(m -> Modifier.isAbstract(m.getModifiers())).count() == 1);
+                    if ((args[i] instanceof Function && !functional) || !NativeJavaObject.canConvert(cx, args[i], type)) {
+                        applicable = false;
+                        break;
+                    }
+                }
+                if (applicable) callbacks.add(method);
+            }
+            if (callbacks.isEmpty()) return delegate;
+
+            // Keep the original method group and its overload cache intact for subsequent legacy calls.
+            var selected = new NativeJavaMethod((Method) callbacks.get(0).executable, getFunctionName());
+            selected.methods = callbacks.toArray(MemberBox[]::new);
+            return selected;
         }
     }
 }

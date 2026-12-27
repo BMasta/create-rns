@@ -8,6 +8,7 @@
   "mixins": [
     "BlockStateBaseMixin",
     "ChunkGeneratorMixin",
+    "ChunkMapAccessor",
     "LevelChunkMixin"
   ],
   "client": [

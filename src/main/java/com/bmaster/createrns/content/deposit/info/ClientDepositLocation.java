@@ -22,4 +22,9 @@ public class ClientDepositLocation extends DepositLocation {
     public String getLocationStr() {
         return location.getX() + "," + location.getY() + "," + location.getZ();
     }
+
+    @Override
+    public boolean isValid() {
+        return true;
+    }
 }

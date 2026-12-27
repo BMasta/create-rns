@@ -134,6 +134,13 @@ public abstract class ServerDepositLocation extends DepositLocation {
             CreateRNS.LOGGER.trace("[Cache hit] Cached deposit type does not match the requested type");
             return null;
         }
+
+        hit.loc.computePreciseLocation();
+        if (!hit.loc.isValid()) {
+            depIdx.perPlayerCache.invalidate(uuid);
+            CreateRNS.LOGGER.trace("[Cache hit] Cached deposit is invalid");
+            return null;
+        }
         var depLoc = hit.loc.getLocation();
         var chDist = new ChunkPos(depLoc).getChessboardDistance(new ChunkPos(pos));
         if (chDist > searchRadiusChunks) {
@@ -146,7 +153,6 @@ public abstract class ServerDepositLocation extends DepositLocation {
         CreateRNS.LOGGER.trace("[Cache hit] Found {} {} deposit at {}", hit.loc.getTypeStr(), hit.loc.getKey().location(),
                 hit.loc.getLocationStr());
 
-        hit.loc.computePreciseLocation();
         return hit.loc;
     }
 

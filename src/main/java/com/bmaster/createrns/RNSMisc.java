@@ -2,6 +2,7 @@ package com.bmaster.createrns;
 
 import com.bmaster.createrns.content.deposit.info.IDepositIndex;
 import com.bmaster.createrns.content.deposit.worldgen.DepositStructure;
+import com.bmaster.createrns.content.deposit.worldgen.ManualStructurePlacement;
 import com.bmaster.createrns.infrastructure.command.DebugCommand;
 import com.bmaster.createrns.infrastructure.command.DepositCommand;
 import com.bmaster.createrns.infrastructure.command.ScannerCommand;
@@ -17,6 +18,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.CapabilityToken;
@@ -57,10 +59,17 @@ public class RNSMisc {
     private static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
             DeferredRegister.create(Registries.STRUCTURE_TYPE, CreateRNS.ID);
 
+    private static final DeferredRegister<StructurePlacementType<?>> STRUCTURE_PLACEMENTS =
+            DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, CreateRNS.ID);
+
     public static final Supplier<StructureType<DepositStructure>> DEPOSIT_STRUCTURE = STRUCTURE_TYPES.register(
             "deposit", () -> () -> DepositStructure.CODEC);
 
+    public static final Supplier<StructurePlacementType<ManualStructurePlacement>> MANUAL_DEPOSIT_PLACEMENT =
+            STRUCTURE_PLACEMENTS.register("manual_deposit", () -> () -> ManualStructurePlacement.CODEC);
+
     public static void register(IEventBus modBus) {
         STRUCTURE_TYPES.register(modBus);
+        STRUCTURE_PLACEMENTS.register(modBus);
     }
 }

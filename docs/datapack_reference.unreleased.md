@@ -217,7 +217,7 @@ See [default deposit specs](../src/generated/builtin_packs/with_compat/create_rn
 
 ### 2. Structure
 
-Path: `data/create_rns/worldgen/structure/deposit_tin.json`.
+Path: `data/your_pack/worldgen/structure/deposit_tin.json`.
 
 See [default structures](../src/generated/builtin_packs/with_compat/create_rns_dynamic_data/data/create_rns/worldgen/structure) for reference.
 
@@ -251,6 +251,18 @@ See [default structures](../src/generated/builtin_packs/with_compat/create_rns_d
       "weight": 30,
       "processor": "create_rns:replace_with_your_pack_tin_deposit_block"
     }
+  ],
+  // Optional (default none)
+  // Place deposits at specified positions.
+  // IMPORTANT: These positions require a manual structure set (see "Manual structure sets" below).
+  // Only one deposit per chunk is allowed.
+  // Deposits will not spawn over void.
+  // Nether has additional rules that may invalidate a position, so use it there at your own risk!
+  "manual_placements": [
+    // Picks an NBT template from the pool above.
+    { "x": 1200, "z": -800 },
+    // Uses a specific NBT template.
+    { "x": 2400, "z": 600, "template": "create_rns:ore_deposit_large" }
   ]
 }
 ```
@@ -283,6 +295,27 @@ If other datapacks may also override `create_rns:deposits`, define a separate st
 
 See [default structure sets](../src/generated/builtin_packs/with_compat/create_rns_dynamic_data/data/create_rns/worldgen/structure_set/deposits.json)
 for the default set.
+
+#### Manual structure sets
+
+To generate deposits at the coordinates specified in `manual_placements`, create a separate manual structure set for each
+deposit structure where the field is defined.
+
+Path: `data/your_pack/worldgen/structure_set/manual/deposit_tin.json`.
+
+```json
+{
+  "structures": [
+    { "structure": "your_pack:deposit_tin", "weight": 1 }
+  ],
+  "placement": {
+    "type": "create_rns:manual_deposit",
+    "structure": "your_pack:deposit_tin"
+  }
+}
+```
+
+Do not change anything aside from the two structure ID strings in the snippet above!
 
 ### 5. Structure Tag
 

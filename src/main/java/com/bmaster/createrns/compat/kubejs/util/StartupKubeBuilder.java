@@ -41,7 +41,11 @@ public abstract class StartupKubeBuilder implements StartupJSObject.Owner {
 
     public final void error(String message, boolean fatal) {
         if (fatal) invalidate();
-        KubeStartupError.add(message, jsObject.errorSource());
+        KubeStartupDiagnostics.error(message, jsObject.errorSource());
+    }
+
+    public final void warn(String message) {
+        KubeStartupDiagnostics.warn(message, jsObject.errorSource());
     }
 
     protected abstract void assertValid();

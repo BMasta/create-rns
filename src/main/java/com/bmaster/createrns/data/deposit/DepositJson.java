@@ -168,6 +168,22 @@ public final class DepositJson {
         return root;
     }
 
+    public static JsonObject manualStructureSet(ResourceLocation structureId) {
+        var entry = new JsonObject();
+        entry.addProperty("structure", structureId.toString());
+        entry.addProperty("weight", 1);
+        var structures = new JsonArray();
+        structures.add(entry);
+        var placement = new JsonObject();
+        placement.addProperty("type", CreateRNS.ID + ":manual_deposit");
+        // Refer to the structure's locations, so scheduling and piece generation share one source of truth.
+        placement.addProperty("structure", structureId.toString());
+        var root = new JsonObject();
+        root.add("structures", structures);
+        root.add("placement", placement);
+        return root;
+    }
+
     public static JsonObject tag(List<ResourceOrTagLocation> entries, boolean replace) {
         var root = new JsonObject();
         if (replace) root.addProperty("replace", true);

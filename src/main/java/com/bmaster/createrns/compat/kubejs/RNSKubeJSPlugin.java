@@ -46,7 +46,7 @@ public class RNSKubeJSPlugin extends KubeJSPlugin {
     @Override
     public void onServerReload() {
         // KubeJS 6 resets the server console after datapack generation. Capture diagnostics after that reset.
-        KubeStartupEventProcessor.INSTANCE.reportErrors();
+        KubeStartupEventProcessor.INSTANCE.reportDiagnostics();
     }
 
     @Override

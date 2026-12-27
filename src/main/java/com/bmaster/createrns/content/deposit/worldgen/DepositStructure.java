@@ -3,6 +3,7 @@ package com.bmaster.createrns.content.deposit.worldgen;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSMisc;
 import com.bmaster.createrns.util.codec.Range;
+import com.bmaster.createrns.util.StrictOptionalField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -27,6 +28,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -39,19 +42,24 @@ public class DepositStructure extends Structure {
                     PlacementStrategy.CODEC.fieldOf("placement_strategy")
                             .forGetter(s -> s.placementStrategy),
                     Range.FLEXIBLE_CODEC.fieldOf("height")
-                            .forGetter(s -> s.height)
+                            .forGetter(s -> s.height),
+                    StrictOptionalField.of("manual_placements", ManualDepositPlacement.LIST_CODEC, List.of())
+                            .forGetter(s -> s.manualPlacements)
             )
             .apply(i, DepositStructure::new));
 
+    private static final int STRUCTURE_REFERENCE_RADIUS = 8;
     private static float elapsedCounter = 0;
 
     private final HolderSet<Biome> biomes;
     private final List<WeightedStructure> structures;
     private final PlacementStrategy placementStrategy;
     private final Range height;
+    private final List<ManualDepositPlacement> manualPlacements;
+    private final Map<ChunkPos, ManualDepositPlacement> manualPlacementsByChunk;
 
     private DepositStructure(HolderSet<Biome> biomes, List<WeightedStructure> structures,
-            PlacementStrategy placementStrategy, Range height
+            PlacementStrategy placementStrategy, Range height, List<ManualDepositPlacement> manualPlacements
     ) {
         super(createSettings(biomes));
         if (structures.isEmpty()) throw new IllegalArgumentException("Deposit structure list cannot be empty");
@@ -59,10 +67,35 @@ public class DepositStructure extends Structure {
         this.structures = structures;
         this.placementStrategy = placementStrategy;
         this.height = height;
+        this.manualPlacements = List.copyOf(manualPlacements);
+        this.manualPlacementsByChunk = manualPlacements.stream().collect(Collectors.toUnmodifiableMap(
+                ManualDepositPlacement::chunkPos, Function.identity()));
+    }
+
+    public List<ManualDepositPlacement> manualPlacements() {
+        return manualPlacements;
+    }
+
+    public @Nullable ManualDepositPlacement manualPlacement(ChunkPos chunk) {
+        return manualPlacementsByChunk.get(chunk);
+    }
+
+    @Override
+    public Optional<GenerationStub> findValidGenerationPoint(GenerationContext context) {
+        // The generator's possible-biome filter still scopes the set. Explicit locations bypass the local biome check.
+        if (manualPlacement(context.chunkPos()) != null) return findGenerationPoint(context);
+        return super.findValidGenerationPoint(context);
     }
 
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        // Both manual and random sets must resolve this chunk to the same explicit center and template.
+        return findGenerationPoint(context, manualPlacement(context.chunkPos()));
+    }
+
+    private Optional<GenerationStub> findGenerationPoint(
+            GenerationContext context, @Nullable ManualDepositPlacement manual
+    ) {
         var chunkPos = context.chunkPos();
         CreateRNS.LOGGER.trace("Finding structure at {}", chunkPos);
         long swStart = System.nanoTime();
@@ -72,9 +105,14 @@ public class DepositStructure extends Structure {
 
         // Pick random structure according to specified weights
         var structure = WeightedStructure.pick(context.random(), structures);
+        var templateId = manual == null ? structure.id() : manual.template().orElse(structure.id());
+        if (manual != null && context.structureTemplateManager().get(templateId).isEmpty()) {
+            CreateRNS.LOGGER.warn("Missing template {} for manual deposit at {},{}", templateId, manual.x(), manual.z());
+            return Optional.empty();
+        }
 
         // Create a single-pool element
-        var element = StructurePoolElement.single(structure.id().toString(), structure.processor())
+        var element = StructurePoolElement.single(templateId.toString(), structure.processor())
                 .apply(StructureTemplatePool.Projection.RIGID);
 
         // Determine start position
@@ -82,8 +120,12 @@ public class DepositStructure extends Structure {
         var yOffset = placementStrategy.sampleYOffset(height, context.random(), worldgenContext);
 
         // Create structure piece
-        var piece = createPiece(context, chunkPos, element, rotation, yOffset);
+        var piece = createPiece(context, chunkPos, element, rotation, yOffset, manual);
         if (piece == null) {
+            if (manual != null) {
+                CreateRNS.LOGGER.warn("Cannot place manual deposit at {},{}: unsuitable terrain or template bounds",
+                        manual.x(), manual.z());
+            }
             float delta = ((int) ((System.nanoTime() - swStart) / 10_000.0)) / 100f;
             elapsedCounter += delta;
             CreateRNS.LOGGER.trace("  -> rejected ({} ms | total {} ms)",
@@ -116,18 +158,30 @@ public class DepositStructure extends Structure {
 
     private @Nullable PoolElementStructurePiece createPiece(
             GenerationContext context, ChunkPos chunkPos, StructurePoolElement element,
-            Rotation rotation, int yOffset
+            Rotation rotation, int yOffset, @Nullable ManualDepositPlacement manual
     ) {
         var startPos = new BlockPos(chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ());
         var boundingBox = element.getBoundingBox(context.structureTemplateManager(), startPos, rotation);
         var piece = new PoolElementStructurePiece(context.structureTemplateManager(), element, startPos,
                 0, rotation, boundingBox);
 
+        if (manual != null) {
+            var center = boundingBox.getCenter();
+            piece.move(manual.x() - center.getX(), 0, manual.z() - center.getZ());
+            // Larger templates would extend beyond Minecraft's structure-reference search area.
+            var minChunk = new ChunkPos(new BlockPos(boundingBox.minX(), 0, boundingBox.minZ()));
+            var maxChunk = new ChunkPos(new BlockPos(boundingBox.maxX(), 0, boundingBox.maxZ()));
+            if (minChunk.getChessboardDistance(chunkPos) > STRUCTURE_REFERENCE_RADIUS
+                    || maxChunk.getChessboardDistance(chunkPos) > STRUCTURE_REFERENCE_RADIUS) return null;
+        }
+
         var targetY = placementStrategy.getPlacementBottomY(context, piece, yOffset);
         if (targetY.isEmpty()) return null;
 
         var offsetY = targetY.getAsInt() - (boundingBox.minY());
         piece.move(0, offsetY, 0);
+        if (manual != null && (boundingBox.minY() < context.heightAccessor().getMinBuildHeight()
+                || boundingBox.maxY() >= context.heightAccessor().getMaxBuildHeight())) return null;
         return piece;
     }
 
