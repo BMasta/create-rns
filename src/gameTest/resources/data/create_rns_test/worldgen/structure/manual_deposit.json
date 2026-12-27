@@ -1,0 +1,14 @@
+{
+  "type": "create_rns:deposit",
+  "biomes": "#minecraft:is_end",
+  "placement_strategy": "default",
+  "height": -8,
+  "structures": [
+    { "id": "create_rns:ore_deposit_small", "weight": 1 }
+  ],
+  "manual_placements": [
+    { "x": 0, "z": 0 },
+    { "x": 32, "z": 0, "template": "create_rns:ore_deposit_large" },
+    { "x": 160000, "z": 160000 }
+  ]
+}

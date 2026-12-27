@@ -5,7 +5,7 @@ import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTest;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestContext;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestHelper;
 import com.bmaster.createrns.compat.kubejs.RNSKubeJSBuilderTestRunner;
-import com.bmaster.createrns.compat.kubejs.util.StartupErrorTestHelper;
+import com.bmaster.createrns.compat.kubejs.util.StartupDiagnosticsTestHelper;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.fluid.FluidCatalystRequirement;
 import com.bmaster.createrns.util.BlendMode;
@@ -117,7 +117,7 @@ public class CatalystKubeBuilderGameTest {
         var cx = new ContextFactory().enter();
         var scope = cx.initStandardObjects();
         scope.put(cx, "builder", scope, cx.javaToJS(builder, scope));
-        var errors = StartupErrorTestHelper.capture(() -> cx.evaluateString(scope, """
+        var errors = StartupDiagnosticsTestHelper.captureErrors(() -> cx.evaluateString(scope, """
                 builder
                   .mineHeadSize('medium');
                 """, "invalid_size.js", 1, null));
@@ -328,7 +328,7 @@ public class CatalystKubeBuilderGameTest {
         var cx = new ContextFactory().enter();
         var scope = cx.initStandardObjects();
         scope.put(cx, "builder", scope, cx.javaToJS(builder, scope));
-        var errors = StartupErrorTestHelper.capture(() -> cx.evaluateString(scope, """
+        var errors = StartupDiagnosticsTestHelper.captureErrors(() -> cx.evaluateString(scope, """
                 builder
                   .mineHeadMaterial('iron_block', 0);
                 """, "invalid_material.js", 1, null));

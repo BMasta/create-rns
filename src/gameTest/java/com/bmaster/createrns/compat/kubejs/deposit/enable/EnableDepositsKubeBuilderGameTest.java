@@ -2,7 +2,7 @@ package com.bmaster.createrns.compat.kubejs.deposit.enable;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.compat.kubejs.*;
-import com.bmaster.createrns.compat.kubejs.util.StartupErrorTestHelper;
+import com.bmaster.createrns.compat.kubejs.util.StartupDiagnosticsTestHelper;
 import com.bmaster.createrns.data.pack.DynamicDatapackContent;
 import com.bmaster.createrns.util.CodecHelper;
 import net.minecraft.gametest.framework.GameTest;
@@ -29,6 +29,69 @@ public class EnableDepositsKubeBuilderGameTest {
     @GameTest(template = "empty16x16")
     public void structureSetBuilderScenarios(GameTestHelper helper) {
         RNSKubeJSBuilderTestRunner.runAll(helper, EnableDepositsKubeBuilderGameTest.class);
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void callbackWeightsOverrideDefaultsWithoutChangingManualSets(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var customId = CreateRNS.asResource("test_manual_without_default_weight");
+        context.depositStructures().tweak("create_rns:deposit_coal").weight(9);
+        context.depositStructures().tweak("create_rns:deposit_iron").weight(11);
+        context.depositStructures().create(customId.toString())
+                .block("minecraft:iron_block").scannerIcon("minecraft:raw_iron")
+                .nbt(DEFAULT_TEMPLATE_SMALL.toString(), 1);
+        context.structureSet().overworld()
+                .deposit("create_rns:deposit_coal", d -> d.enableWorldgen().at(100, 100))
+                .deposit("create_rns:deposit_iron", d -> d.enableWorldgen(20).at(200, 200))
+                .deposit(customId.toString(), d -> d.at(300, 300).enableWorldgen(7));
+
+        var generated = context.assembleData();
+        helper.assertTrue(context.validationErrors().isEmpty(), "Explicit weights support structures without defaults");
+        var structures = generated.jsonObject(structureSetPath("deposits")).getAsJsonArray("structures");
+        assertStructureSetEntry(helper, structures, 0, "create_rns:deposit_coal", 9);
+        assertStructureSetEntry(helper, structures, 1, "create_rns:deposit_iron", 20);
+        assertStructureSetEntry(helper, structures, 2, customId.toString(), 7);
+        for (var id : List.of(CreateRNS.asResource("deposit_coal"), CreateRNS.asResource("deposit_iron"), customId)) {
+            var manual = generated.jsonObject(CreateRNS.asResource("worldgen/structure_set/manual/" + id.getPath()));
+            assertStructureSetEntry(helper, manual.getAsJsonArray("structures"), 0, id.toString(), 1);
+            helper.assertValueEqual(generated.jsonObject(structurePath(id)).getAsJsonArray("manual_placements").size(),
+                    1, "Weight configuration preserves manual positions");
+        }
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void nonPositiveCallbackWeightsInvalidateSelection(RNSKubeJSBuilderTestContext context) {
+        for (int weight : List.of(0, -1)) {
+            var event = new EnableDepositsKubeEvent(context.depositStructures());
+            var builder = event.overworld();
+            var errors = StartupDiagnosticsTestHelper.captureErrors(() -> builder.deposit("create_rns:deposit_coal",
+                    d -> d.enableWorldgen(weight).at(100, 100)));
+            context.helper().assertFalse(builder.isValid(), "Non-positive callback weight invalidates selection");
+            context.helper().assertTrue(errors.stream().anyMatch(error ->
+                    error.message().contains("Structure set weight must be positive")), "Invalid weight is reported");
+        }
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void duplicateManualChunksInvalidateSelection(RNSKubeJSBuilderTestContext context) {
+        var builder = context.structureSet().overworld();
+        var errors = StartupDiagnosticsTestHelper.captureErrors(() -> builder.deposit("create_rns:deposit_coal",
+                d -> d.at(-1, -1).at(-16, -16)));
+        context.helper().assertFalse(builder.isValid(), "Duplicate origin chunks must invalidate the dimension selection");
+        context.helper().assertTrue(errors.stream().anyMatch(error -> error.message().contains("same structure type")),
+                "Duplicate placement reports an actionable error");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void manualPlacementsPreserveTweakedStructureDefinitions(RNSKubeJSBuilderTestContext context) {
+        context.depositStructures().tweak("create_rns:deposit_coal").height(-12);
+        context.structureSet().overworld().deposit("create_rns:deposit_coal", d -> d.at(100, 100));
+        var json = context.assembleData().jsonObject(CreateRNS.asResource("worldgen/structure/deposit_coal"));
+        context.helper().assertValueEqual(json.get("height").getAsInt(), -12, "Manual output retains structure tweaks");
+        context.helper().assertValueEqual(json.getAsJsonArray("manual_placements").size(), 1, "Tweaked structure gets location");
+        CodecHelper.assertParses(context.helper().raw(),
+                com.bmaster.createrns.content.deposit.worldgen.DepositStructure.CODEC.codec(),
+                CodecHelper.registries(context.helper().raw()), json.toString(), "manual structure output");
     }
 
     @RNSKubeJSBuilderTest
@@ -246,7 +309,7 @@ public class EnableDepositsKubeBuilderGameTest {
                 "Missing worldgen weight must not disable scanning");
         helper.assertValueEqual(generated.jsonObject(structureSetPath("deposits"))
                 .getAsJsonArray("structures").size(), 0, "Only the missing-weight worldgen entry is skipped");
-        var repeatedErrors = StartupErrorTestHelper.capture(() -> {
+        var repeatedErrors = StartupDiagnosticsTestHelper.captureErrors(() -> {
             context.processor().getProcessedEvents();
             context.assembleData();
             context.assembleLang();

@@ -4,7 +4,7 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.compat.kubejs.*;
 import com.bmaster.createrns.compat.kubejs.deposit.catalysts.CatalystsKubeEvent;
 import com.bmaster.createrns.compat.kubejs.deposit.enable.EnableDepositsKubeEvent;
-import com.bmaster.createrns.compat.kubejs.util.KubeStartupError;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics;
 import com.bmaster.createrns.compat.kubejs.util.KubeStartupEventProcessor;
 import com.bmaster.createrns.content.deposit.spec.DepositSpec;
 import com.bmaster.createrns.data.deposit.DepositResources;
@@ -146,22 +146,25 @@ public class DepositStructureKubeBuilderGameTest {
                 super.gatherResources(resources);
                 if (fail) {
                     fail = false;
-                    KubeStartupError.add("failed attempt", SourceLine.UNKNOWN);
+                    KubeStartupDiagnostics.error("failed attempt", SourceLine.UNKNOWN);
+                    KubeStartupDiagnostics.warn("failed warning", SourceLine.UNKNOWN);
                     throw new IllegalStateException("test gathering failure");
                 }
-                KubeStartupError.add("successful retry", SourceLine.UNKNOWN);
+                KubeStartupDiagnostics.error("successful retry", SourceLine.UNKNOWN);
+                KubeStartupDiagnostics.warn("successful warning", SourceLine.UNKNOWN);
             }
         };
         catalysts.create("create_rns:test_retry_snapshot").fluid("water", 1).displayName("Retry Catalyst");
         var structures = new DepositStructuresKubeEvent();
-        var processor = new KubeStartupEventProcessor(catalysts, structures, new EnableDepositsKubeEvent(structures));
+        var processor = new KubeStartupEventProcessor(() -> new KubeStartupEventProcessor.StartupEvents(
+                catalysts, structures, new EnableDepositsKubeEvent(structures)));
         assertThrows(helper, IllegalStateException.class, "test gathering failure", processor::getProcessedEvents);
         var snapshot = processor.getProcessedEvents();
         helper.assertTrue(processor.getProcessedEvents() == snapshot, "Successful retry is cached");
         helper.assertValueEqual(snapshot.resources().catalysts.size(), 1, "Retry publishes one complete snapshot");
         helper.assertValueEqual(snapshot.resources().langEntries.size(), 1, "Retry publishes the translation once");
-        helper.assertValueEqual(snapshot.errors().stream().map(KubeStartupError.SourcedError::message).toList(),
-                List.of("successful retry"), "Retry retains only its own errors");
+        helper.assertValueEqual(snapshot.diagnostics().stream().map(KubeStartupDiagnostics.Diagnostic::message).toList(),
+                List.of("successful retry", "successful warning"), "Retry retains only its own diagnostics");
         helper.assertTrue(context.validationErrors().isEmpty(), "Independent processors do not share errors");
     }
 
@@ -689,7 +692,7 @@ public class DepositStructureKubeBuilderGameTest {
         context.structureSet().overworld().deposit(structureId.toString(), false);
 
         helper.assertTrue(context.assembleLang().map().isEmpty(), "Invalid structure emits no language entries");
-        helper.assertTrue(context.processor().getProcessedEvents().errors().stream()
+        helper.assertTrue(context.validationErrors().stream()
                         .anyMatch(d -> d.message().contains("must specify a deposit block")),
                 "Language-first validation retains the diagnostic for server data loading");
         helper.assertFalse(context.depositStructures().created().getFirst().isValid(),

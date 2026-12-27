@@ -1,11 +1,21 @@
 package com.bmaster.createrns.compat.kubejs;
 
 import com.bmaster.createrns.CreateRNS;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics.Severity;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupEventProcessor;
+import dev.latvian.mods.kubejs.script.ConsoleJS;
+import dev.latvian.mods.kubejs.script.ScriptType;
+import dev.latvian.mods.kubejs.script.SourceLine;
+import dev.latvian.mods.kubejs.util.LogType;
+import dev.latvian.mods.rhino.ContextFactory;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 @GameTestHolder(CreateRNS.ID)
 @PrefixGameTestTemplate(false)
@@ -13,6 +23,79 @@ public class StartupEventProcessorGameTest {
     @GameTest(template = "empty16x16")
     public void builderEmissionScenarios(GameTestHelper helper) {
         RNSKubeJSBuilderTestRunner.runAll(helper, StartupEventProcessorGameTest.class);
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void eventErrorsAndWarningsShareTheSnapshot(RNSKubeJSBuilderTestContext context) {
+        var source = new SourceLine("event_diagnostics.js", 3);
+        var error = new IllegalArgumentException("Event handler failure");
+        var processor = new KubeStartupEventProcessor(() -> {
+            KubeStartupDiagnostics.warn("Event warning", source);
+            KubeStartupDiagnostics.eventHandler("rnsEnableDeposits").handle(context.structureSet(), null, error);
+            return new KubeStartupEventProcessor.StartupEvents(
+                    context.catalysts(), context.depositStructures(), context.structureSet());
+        });
+        var diagnostics = processor.getProcessedEvents().diagnostics();
+        var helper = context.helper();
+        helper.assertValueEqual(diagnostics.stream().map(KubeStartupDiagnostics.Diagnostic::severity).toList(),
+                List.of(Severity.WARNING, Severity.ERROR), "Event diagnostics retain their severity and order");
+        helper.assertValueEqual(diagnostics.getFirst().source(), source, "Warning retains its source");
+        helper.assertTrue(diagnostics.getLast().error() == error, "Event exception is preserved for reporting");
+        helper.assertTrue(context.processor().getProcessedEvents().diagnostics().isEmpty(),
+                "Independent processors do not share captured event diagnostics");
+    }
+
+    @RNSKubeJSBuilderTest
+    private static void legacyWarningsAreReplayedToServerConsole(RNSKubeJSBuilderTestContext context) {
+        var helper = context.helper();
+        var previousConsole = ConsoleJS.SERVER;
+        var console = new ConsoleJS(ScriptType.SERVER, previousConsole.logger);
+        console.setWriteToFile(false);
+        console.startCapturingErrors();
+        ConsoleJS.SERVER = console;
+        try {
+            var cx = new ContextFactory().enter();
+            var scope = cx.initStandardObjects();
+            scope.put(cx, "event", scope, cx.javaToJS(context.structureSet(), scope));
+            var scriptName = "deprecated_deposits.js";
+            cx.evaluateString(scope, """
+                    var dimension = event.overworld();
+                    dimension.deposit('create_rns:deposit_coal', true);
+                    dimension.deposit('create_rns:deposit_iron');
+                    dimension.deposit('create_rns:deposit_gold', 7);
+                    dimension.deposit('create_rns:deposit_copper', 9, false);
+                    dimension.deposit('create_rns:deposit_zinc', d => d.enableWorldgen());
+                    """, scriptName, 1, null);
+            var snapshot = context.processor().getProcessedEvents();
+            helper.assertTrue(context.validationErrors().isEmpty(), "Deprecation does not invalidate valid selections");
+            helper.assertValueEqual(snapshot.diagnostics().size(), 4, "One warning per legacy call, none for callbacks");
+            helper.assertTrue(snapshot.diagnostics().stream().allMatch(diagnostic -> diagnostic.severity() == Severity.WARNING),
+                    "Deprecations are retained as warnings");
+            helper.assertTrue(console.warnings.isEmpty(), "Early processing retains warnings until server data generation");
+            var replacements = List.of(
+                    "deposit('create_rns:deposit_coal', d => d.enableWorldgen())",
+                    "deposit('create_rns:deposit_iron', d => d.enableWorldgen())",
+                    "deposit('create_rns:deposit_gold', d => d.enableWorldgen(7))",
+                    "deposit('create_rns:deposit_copper', d => {})");
+
+            for (int reload = 0; reload < 2; reload++) {
+                context.assembleData();
+                var warnings = List.copyOf(console.warnings);
+                helper.assertValueEqual(warnings.size(), 4, "Server warning menu is populated on each reload");
+                helper.assertTrue(console.errors.isEmpty(), "Deprecations stay warnings");
+                for (int i = 0; i < warnings.size(); i++) {
+                    var warning = warnings.get(i);
+                    helper.assertValueEqual(warning.type, LogType.WARN, "Warning severity");
+                    helper.assertTrue(warning.message.contains(replacements.get(i)), "Equivalent callback suggestion");
+                    helper.assertTrue(warning.sourceLines.contains(new SourceLine(scriptName, i + 2)),
+                            "Warning retains the original deposit call's source");
+                }
+                console.warnings.clear();
+            }
+            helper.assertTrue(context.processor().getProcessedEvents() == snapshot, "Reload reuses the cached snapshot");
+        } finally {
+            ConsoleJS.SERVER = previousConsole;
+        }
     }
 
     @RNSKubeJSBuilderTest

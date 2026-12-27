@@ -96,6 +96,7 @@ public class ScannerNavigationTarget implements NavigationTarget {
 
         Vec3 target;
         var loc = ServerDepositLocation.of(level, tableData.getCompound(TRACKED_LOCATION_TAG));
+        if (!loc.isValid()) return null;
         if (tableData.contains(PRECISE_LOCATION_TAG)) {
             target = BlockPos.of(tableData.getLong(PRECISE_LOCATION_TAG)).getCenter();
 

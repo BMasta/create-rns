@@ -28,6 +28,8 @@ public abstract class DepositLocation {
 
     public abstract String getLocationStr();
 
+    public abstract boolean isValid();
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;

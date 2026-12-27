@@ -513,12 +513,12 @@ Usage:
 ```js
 StartupEvents.rnsEnableDeposits(event => {
   event.overworld()
-    .deposit('create_rns:deposit_iron', true)
-    .deposit('create_rns:deposit_copper', 20)
-    .deposit('yourmod:deposit_tin', false)
+    .deposit('create_rns:deposit_iron', d => d.enableWorldgen())
+    .deposit('create_rns:deposit_copper', d => d.enableWorldgen(20))
+    .deposit('yourmod:deposit_tin', d => {})
 
   event.nether()
-    .deposit('create_rns:deposit_nether_gold', 20, true)
+    .deposit('create_rns:deposit_nether_gold', d => d.enableWorldgen(20))
 })
 ```
 
@@ -529,7 +529,7 @@ Configure deposit selection for the respective dimension.
 event.dimension('mymod:moon', 'default')
   .biome('mymod:lunar_plains')
   .biome('#mymod:lunar_highlands')
-  .deposit('mymod:deposit_lunar_iron')
+  .deposit('mymod:deposit_lunar_iron', d => d.enableWorldgen())
   .jeiMiningTitle('Lunar Mining')
 ```
 
@@ -564,12 +564,20 @@ a non-existent modded biome, you will get a non-descriptive datapack load error.
 Creates a biome tag `#create_rns:has_deposit_<dimension namespace>_<dimension path>`.
 Unless configured otherwise, all structures selected in this dimension will automatically use it.
 
-### `deposit(structureId, weight)` / `deposit(structureId, enableWorldgen)` / `deposit(structureId, weight, enableWorldgen)`
-Makes deposit scannable in the current dimension. Unless `enableWorldgen` is set to false, also makes it generate in the world.
+### `deposit(structureId, callback)`
+
+Makes deposit scannable in the current dimension and accepts a callback for further configuration.
 
 * `structureId`: ID of a default or custom deposit structure
-* `weight`: Overrides the deposit weight (if a worldgen-enabled deposit does not configure its weight, this parameter is required)
-* `enableWorldgen`: makes the deposit generate in the world (default: true)
+
+Callback methods:
+* `enableWorldgen()` - enable world generation (weight must be configured on the structure itself)
+* `enableWorldgen(weight)` - enable world generation with the specified weight
+* `at(x, z)` - place a deposit centered at the specified coordinates (only one deposit per chunk is allowed).
+  * With the default placement strategy, deposits will not be generated over void.
+  * With the nether placement strategy, the requirements are much stricter and the average probability of a chunk being eligible for deposit generation is pretty low. Use at your own risk!
+  * Deposits with predetermined coordinates also ignore the biome restrictions.
+* `at(x, z, templateId)` - Same as above, but with a specific NBT template. Built-in deposits use `create_rns:ore_deposit_small`, `create_rns:ore_deposit_medium`, and `create_rns:ore_deposit_large`.
 
 ### `spacing(value)` (optional)
 Average distance between two deposits in chunks.

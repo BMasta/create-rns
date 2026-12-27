@@ -5,6 +5,7 @@ import com.bmaster.createrns.compat.kubejs.RNSKubeJSPluginBridge;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.minehead.MineHeadSize;
 import com.bmaster.createrns.content.deposit.mining.recipe.DepositDurability;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet.MineHeadTextures;
+import com.bmaster.createrns.content.deposit.worldgen.ManualDepositPlacement;
 import com.bmaster.createrns.content.deposit.worldgen.PlacementStrategy;
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import com.mojang.logging.annotations.MethodsReturnNonnullByDefault;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -148,6 +150,10 @@ public final class DepositResources {
         return ResourceLocation.fromNamespaceAndPath(namespace, dimPrefix(dimension) + "deposits");
     }
 
+    public static ResourceLocation manualStructureSetId(ResourceLocation structureId) {
+        return ResourceLocation.fromNamespaceAndPath(structureId.getNamespace(), "manual/" + structureId.getPath());
+    }
+
     public static ResourceLocation biomeTagId(String namespace, ResourceKey<Level> dimension) {
         return ResourceLocation.fromNamespaceAndPath(namespace, "has_deposit" + dimSuffix(dimension));
     }
@@ -198,6 +204,7 @@ public final class DepositResources {
     public final List<Block> blocks = new ArrayList<>();
     public final List<BlockTag> blockTags = new ArrayList<>();
     public final List<Structure> structures = new ArrayList<>();
+    public final Map<ResourceLocation, List<ManualDepositPlacement>> manualPlacements = new LinkedHashMap<>();
     public final List<StructureTag> structureTags = new ArrayList<>();
     public final List<Spec> specs = new ArrayList<>();
     public final List<BiomeSelectorTag> biomeSelectorTags = new ArrayList<>();

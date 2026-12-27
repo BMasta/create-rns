@@ -120,6 +120,11 @@ public class CustomServerDepositLocation extends ServerDepositLocation {
     }
 
     @Override
+    public boolean isValid() {
+        return true;
+    }
+
+    @Override
     public String getTypeStr() {
         return "custom";
     }

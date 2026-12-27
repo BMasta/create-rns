@@ -34,7 +34,11 @@ public abstract class StartupKubeBuilder extends StartupJSObject {
 
     public final void error(String message, boolean fatal) {
         if (fatal) invalidate();
-        KubeStartupError.add(message, errorSource());
+        KubeStartupDiagnostics.error(message, errorSource());
+    }
+
+    public final void warn(String message) {
+        KubeStartupDiagnostics.warn(message, errorSource());
     }
 
     protected abstract void assertValid();

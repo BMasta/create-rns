@@ -4,15 +4,17 @@ import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSRegistries;
 import com.bmaster.createrns.compat.kubejs.RNSStartupKubeEvents;
 import com.bmaster.createrns.compat.kubejs.deposit.catalysts.CatalystsKubeEvent;
-import com.bmaster.createrns.compat.kubejs.deposit.enable.EnableDepositsKubeEvent;
 import com.bmaster.createrns.compat.kubejs.deposit.enable.EnableDepositsKubeEvent.DimensionSelection;
+import com.bmaster.createrns.compat.kubejs.deposit.enable.EnableDepositsKubeEvent;
 import com.bmaster.createrns.compat.kubejs.deposit.structures.DepositStructuresKubeEvent;
-import com.bmaster.createrns.compat.kubejs.util.KubeStartupError.SourcedError;
+import com.bmaster.createrns.compat.kubejs.util.KubeStartupDiagnostics.Diagnostic;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.CatalystRequirementSet;
+import com.bmaster.createrns.content.deposit.worldgen.ManualDepositPlacement;
 import com.bmaster.createrns.data.deposit.DepositJson;
 import com.bmaster.createrns.data.deposit.DepositResources;
 import com.bmaster.createrns.data.pack.DynamicDatapackContent;
 import com.bmaster.createrns.util.Utils;
+import com.mojang.serialization.JsonOps;
 import dev.latvian.mods.kubejs.client.LangKubeEvent;
 import dev.latvian.mods.kubejs.generator.KubeDataGenerator;
 import dev.latvian.mods.kubejs.script.ConsoleJS;
@@ -22,10 +24,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -77,21 +79,19 @@ public final class KubeStartupEventProcessor {
         return Map.copyOf(blocks);
     }
 
-    private static void reportErrors(List<SourcedError> errors) {
-        for (var error : errors) {
-            ConsoleJS.SERVER.error(error.message(), error.source(), error.error(), null);
+    private static void reportDiagnostics(List<Diagnostic> diagnostics) {
+        for (var diagnostic : diagnostics) {
+            switch (diagnostic.severity()) {
+                case ERROR -> ConsoleJS.SERVER.error(diagnostic.message(), diagnostic.source(), diagnostic.error(), null);
+                case WARNING -> ConsoleJS.SERVER.warn(diagnostic.message(), diagnostic.source(), diagnostic.error(), null);
+            }
         }
     }
 
     private final Supplier<StartupEvents> eventSupplier;
     private volatile @Nullable ProcessedEvents processed;
 
-    public KubeStartupEventProcessor(CatalystsKubeEvent catalysts, DepositStructuresKubeEvent structures,
-                                 EnableDepositsKubeEvent enable) {
-        this(() -> new StartupEvents(catalysts, structures, enable));
-    }
-
-    private KubeStartupEventProcessor(Supplier<StartupEvents> eventSupplier) {
+    public KubeStartupEventProcessor(Supplier<StartupEvents> eventSupplier) {
         this.eventSupplier = eventSupplier;
     }
 
@@ -103,13 +103,13 @@ public final class KubeStartupEventProcessor {
 
     /// This method may be called by both server and client.
     /// Whoever calls it first, posts the events, processes them, and
-    /// returns the processed events snapshot and encountered errors.
-    private synchronized ProcessedEvents processEvents(List<SourcedError> errors) {
+    /// returns the processed events snapshot and encountered diagnostics.
+    private synchronized ProcessedEvents processEvents(List<Diagnostic> diagnostics) {
         // Another caller may have finished processing while this caller waited.
         var result = processed;
         if (result != null) return result;
 
-        result = KubeStartupError.capture(errors, () -> {
+        result = KubeStartupDiagnostics.capture(diagnostics, () -> {
             var startup = eventSupplier.get();
             startup.catalysts.assertValid();
             startup.structures.assertValid();
@@ -120,7 +120,7 @@ public final class KubeStartupEventProcessor {
             startup.catalysts.gatherResources(resources);
             startup.structures.gatherResources(resources, selected);
             startup.enable.gatherResources(resources, selected);
-            return new ProcessedEvents(resources, selectedBlocks(resources, selected), errors);
+            return new ProcessedEvents(resources, selectedBlocks(resources, selected), diagnostics);
         });
         processed = result;
         return result;
@@ -128,12 +128,12 @@ public final class KubeStartupEventProcessor {
 
     public void generateData(KubeDataGenerator generator) {
         var snapshot = processed;
-        List<SourcedError> errors = new ArrayList<>();
+        List<Diagnostic> diagnostics = new ArrayList<>();
         try {
-            if (snapshot == null) snapshot = processEvents(errors);
-            errors = snapshot.errors();
+            if (snapshot == null) snapshot = processEvents(diagnostics);
+            diagnostics = snapshot.diagnostics();
         } finally {
-            reportErrors(errors);
+            reportDiagnostics(diagnostics);
         }
 
         var resources = snapshot.resources();
@@ -146,10 +146,18 @@ public final class KubeStartupEventProcessor {
                     DepositJson.processorList(DepositResources.PROCESSOR_INPUT_BLOCK, processor.targetBlock()));
         }
         for (var structure : resources.structures) {
-            generator.json(Utils.resourceFileLocation(Registries.STRUCTURE, structure.id()),
-                    DepositJson.structure(structure.biomeSelector(), structure.placementStrategy(),
-                            -structure.depth() - structure.depthDeviation(), -structure.depth() + structure.depthDeviation(),
-                            structure.templates(), structure.processorId()));
+            var json = DepositJson.structure(structure.biomeSelector(), structure.placementStrategy(),
+                    -structure.depth() - structure.depthDeviation(), -structure.depth() + structure.depthDeviation(),
+                    structure.templates(), structure.processorId());
+            var placements = resources.manualPlacements.get(structure.id());
+            if (placements != null && !placements.isEmpty()) {
+                json.add("manual_placements", ManualDepositPlacement.LIST_CODEC
+                        .encodeStart(JsonOps.INSTANCE, placements).getOrThrow());
+                generator.json(Utils.resourceFileLocation(Registries.STRUCTURE_SET,
+                                DepositResources.manualStructureSetId(structure.id())),
+                        DepositJson.manualStructureSet(structure.id()));
+            }
+            generator.json(Utils.resourceFileLocation(Registries.STRUCTURE, structure.id()), json);
         }
         for (var spec : resources.specs) {
             generator.json(Utils.resourceFileLocation(RNSRegistries.DEPOSIT_SPEC, spec.id()),
@@ -180,13 +188,13 @@ public final class KubeStartupEventProcessor {
     /// Shared between server and client. Consumers must treat the gathered resources as read-only.
     public record ProcessedEvents(
             DepositResources resources, Map<ResourceKey<Level>, Set<ResourceLocation>> selectedDepositBlocks,
-            List<SourcedError> errors
+            List<Diagnostic> diagnostics
     ) {
         public ProcessedEvents {
-            errors = List.copyOf(errors);
+            diagnostics = List.copyOf(diagnostics);
         }
     }
 
-    private record StartupEvents(CatalystsKubeEvent catalysts, DepositStructuresKubeEvent structures,
+    public record StartupEvents(CatalystsKubeEvent catalysts, DepositStructuresKubeEvent structures,
                                  EnableDepositsKubeEvent enable) {}
 }

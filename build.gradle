@@ -145,9 +145,17 @@ neoForge {
             type = "gameTestServer"
             sourceSet = gameTestRunSourceSet
             loadedMods = [gameTestMod]
+            // Keep development KubeJS scripts and configs from overriding test fixtures.
+            gameDirectory = layout.buildDirectory.dir('gametest/run')
+            // IDE launches must prepare the working directory and launch files before starting Java.
+            taskBefore tasks.named('prepareGameTestServerRun')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             programArguments.addAll '--universe', layout.buildDirectory.dir('gametest').get().asFile.absolutePath,
                     '--world', 'world'
+        }
+        tasks.named('prepareGameTestServerRun') {
+            // ModDevGradle does not track gameDirectory when checking whether this task is up to date.
+            outputs.upToDateWhen { task -> task.gameDirectory.get().asFile.isDirectory() }
         }
         tasks.named("runGameTestServer", JavaExec) {
             jvmArgs "-ea"

@@ -62,16 +62,19 @@ public class RNSKubeJSBuilderTestRunner {
     }
 
     private static BuilderTestFailure runSingle(GameTestHelper helper, Object instance, Method method) {
-        try {
-            method.setAccessible(true);
-            var target = Modifier.isStatic(method.getModifiers()) ? null : instance;
-            method.invoke(target, new RNSKubeJSBuilderTestContext(helper));
-            return null;
-        } catch (InvocationTargetException e) {
-            return new BuilderTestFailure(method, e.getCause());
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Failed to invoke builder test " + method.getName(), e);
-        }
+        var context = new RNSKubeJSBuilderTestContext(helper);
+        return context.captureSetup(() -> {
+            try {
+                method.setAccessible(true);
+                var target = Modifier.isStatic(method.getModifiers()) ? null : instance;
+                method.invoke(target, context);
+                return null;
+            } catch (InvocationTargetException e) {
+                return new BuilderTestFailure(method, e.getCause());
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException("Failed to invoke builder test " + method.getName(), e);
+            }
+        });
     }
 
     private static AssertionError aggregateFailure(Class<?> testClass, List<BuilderTestFailure> failures) {

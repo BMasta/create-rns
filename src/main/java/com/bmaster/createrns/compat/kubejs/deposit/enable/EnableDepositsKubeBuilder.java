@@ -5,8 +5,10 @@ import com.bmaster.createrns.RNSPacks;
 import com.bmaster.createrns.compat.kubejs.deposit.enable.EnableDepositsKubeEvent.AvailableStructure;
 import com.bmaster.createrns.compat.kubejs.util.JSMethod;
 import com.bmaster.createrns.compat.kubejs.util.StartupKubeBuilder;
+import com.bmaster.createrns.content.deposit.worldgen.ManualDepositPlacement;
 import com.bmaster.createrns.content.deposit.worldgen.PlacementStrategy;
 import com.bmaster.createrns.data.deposit.DepositResources;
+import com.bmaster.createrns.data.pack.DynamicDatapackContent;
 import com.bmaster.createrns.util.Utils;
 import com.bmaster.createrns.util.codec.ResourceOrTagLocation;
 import dev.latvian.mods.kubejs.typings.Info;
@@ -15,19 +17,22 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
     private static final int MAX_PLACEMENT_DISTANCE = 4096;
+    private static final String LEGACY_DEPOSIT_WARNING =
+            "rnsEnableDeposits: deposit(...) without a callback is deprecated. Use deposit('%s', %s) instead.";
 
     final ResourceKey<Level> dimension;
     private final ResourceLocation id;
@@ -71,7 +76,12 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
         return this;
     }
 
+    /**
+     * @deprecated Use {@link #deposit(String, Consumer)} with {@code d => d.enableWorldgen()}.
+     */
+    @Deprecated
     @Info("""
+            Deprecated: use deposit(structureId, d => d.enableWorldgen()).
             Makes a deposit scannable and enables worldgen. If a built-in deposit is not selected
             with this method, its deposit block will also be disabled.
             """)
@@ -80,7 +90,10 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
         return deposit(structureId, null, true);
     }
 
+    /// @deprecated Use {@link #deposit(String, Consumer)} with {@code d => d.enableWorldgen(weight)}.
+    @Deprecated
     @Info("""
+            Deprecated: use deposit(structureId, d => d.enableWorldgen(weight)).
             Makes a deposit scannable and enables worldgen. If a built-in deposit is not selected
             with this method, its deposit block will also be disabled.
             """)
@@ -89,8 +102,11 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
         return deposit(structureId, weight, true);
     }
 
+    /// @deprecated Use {@link #deposit(String, Consumer)} with {@code d => d.enableWorldgen()} or {@code d => {}}.
+    @Deprecated
     @Info("""
-            Makes a deposit scannable and enables worldgen. If a built-in deposit is not selected
+            Deprecated: use deposit(structureId, d => d.enableWorldgen()) or deposit(structureId, d => {}).
+            Makes a deposit scannable and optionally enables worldgen. If a built-in deposit is not selected
             with this method, its deposit block will also be disabled.
             """)
     @JSMethod
@@ -98,12 +114,21 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
         return deposit(structureId, null, enableWorldgen);
     }
 
+    /// @deprecated Use {@link #deposit(String, Consumer)} with {@code d => d.enableWorldgen(weight)} or {@code d => {}}.
+    @Deprecated
     @Info("""
-            Makes a deposit scannable and enables worldgen. If a built-in deposit is not selected
+            Deprecated: use deposit(structureId, d => d.enableWorldgen(weight)) or deposit(structureId, d => {}).
+            Makes a deposit scannable and optionally enables worldgen. If a built-in deposit is not selected
             with this method, its deposit block will also be disabled.
             """)
     @JSMethod
     public EnableDepositsKubeBuilder deposit(String structureId, @Nullable Integer weight, boolean enableWorldgen) {
+        var callback = "d => {}";
+        if (enableWorldgen) {
+            callback = weight == null ? "d => d.enableWorldgen()" : "d => d.enableWorldgen(" + weight + ")";
+        }
+        warn(LEGACY_DEPOSIT_WARNING.formatted(structureId, callback));
+
         if (weight != null && weight <= 0) {
             error("Structure set weight must be positive", true);
             return this;
@@ -115,6 +140,29 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
             return this;
         }
         selectedStructures.put(id, new SelectedStructure(id, weight, enableWorldgen));
+        return this;
+    }
+
+    @Info("""
+            Makes a deposit scannable and allows further configuration. If a built-in deposit is not selected
+            with this method, its deposit block will also be disabled.
+            """)
+    @JSMethod
+    public EnableDepositsKubeBuilder deposit(String structureId, Consumer<DepositGenerationKubeBuilder> configure) {
+        var id = ResourceLocation.parse(structureId);
+        if (selectedStructures.containsKey(id)) {
+            error("Deposit structure already selected in structure set " + this.id + ": " + structureId, true);
+            return this;
+        }
+        var builder = new DepositGenerationKubeBuilder();
+        configure.accept(builder);
+        if (!builder.isValid()) {
+            invalidate();
+            return this;
+        }
+        var selection = new SelectedStructure(id, builder.weight(), builder.worldgen());
+        selection.placements = builder.placements();
+        selectedStructures.put(id, selection);
         return this;
     }
 
@@ -159,6 +207,18 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
 
     public void gatherResources(DepositResources resources) {
         if (!isValid()) return;
+        for (var selected : selectedStructures()) {
+            if (selected.placements.isEmpty()) continue;
+            resources.manualPlacements.put(selected.id, selected.placements);
+            // Built-ins otherwise remain in the lower-priority dynamic pack. Emit an override only when needed.
+            if (resources.structures.stream().anyMatch(structure -> structure.id().equals(selected.id))) continue;
+            var builtin = DynamicDatapackContent.RESOURCES;
+            var structure = builtin.structures.stream().filter(entry -> entry.id().equals(selected.id))
+                    .findFirst().orElseThrow();
+            resources.structures.add(structure);
+            var processor = builtin.getProcessor(structure.processorId());
+            if (!resources.processors.contains(processor)) resources.processors.add(processor);
+        }
         if (!biomes.isEmpty()) {
             resources.biomeSelectorTags.add(new DepositResources.BiomeSelectorTag(
                     DepositResources.biomeTagId(CreateRNS.ID, dimension), List.copyOf(biomes), true));
@@ -260,6 +320,7 @@ public class EnableDepositsKubeBuilder extends StartupKubeBuilder {
         private final Integer overriddenWeight;
         private final boolean enableWorldgen;
         private Integer defaultWeight;
+        private List<ManualDepositPlacement> placements = List.of();
         private boolean valid = true;
         private boolean validWeight;
 
