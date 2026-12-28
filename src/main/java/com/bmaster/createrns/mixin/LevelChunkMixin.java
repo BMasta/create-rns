@@ -1,7 +1,7 @@
 package com.bmaster.createrns.mixin;
 
 import com.bmaster.createrns.RNSTags;
-import com.bmaster.createrns.content.deposit.claiming.IDepositBlockClaimer;
+import com.bmaster.createrns.content.deposit.claiming.IDepositClaimer;
 import com.bmaster.createrns.content.deposit.info.DepositDurabilityManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +26,6 @@ public class LevelChunkMixin {
         if (!oldState.is(RNSTags.RNSBlockTags.DEPOSIT_BLOCKS) && !newState.is(RNSTags.RNSBlockTags.DEPOSIT_BLOCKS)) return;
 
         DepositDurabilityManager.remove(serverLevel, pos);
-        IDepositBlockClaimer.reclaimBlock(level, pos);
+        IDepositClaimer.reclaimBlock(level, pos);
     }
 }

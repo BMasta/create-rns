@@ -1,6 +1,6 @@
 package com.bmaster.createrns.content.deposit.mining.contraption;
 
-import com.bmaster.createrns.content.deposit.mining.IDepositBlockMiner;
+import com.bmaster.createrns.content.deposit.mining.IDepositMiner;
 import com.bmaster.createrns.content.deposit.mining.IHaveAdaptiveGoggleInformation;
 import com.bmaster.createrns.content.deposit.mining.IMinerHolderBE;
 import com.bmaster.createrns.util.GoggleTooltipModifiers;
@@ -113,7 +113,7 @@ public class MinerBearingBlockEntity extends MechanicalBearingBlockEntity
     }
 
     @Override
-    public IDepositBlockMiner getMiner() {
+    public IDepositMiner getMiner() {
         return getBehaviour(ContraptionMiningBehaviour.BEHAVIOUR_TYPE);
     }
 }

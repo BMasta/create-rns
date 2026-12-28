@@ -3,7 +3,8 @@ package com.bmaster.createrns.comprehensive;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDeposits;
 import com.bmaster.createrns.content.deposit.claiming.DepositClaimerInstanceHolder;
-import com.bmaster.createrns.content.deposit.claiming.IDepositBlockClaimer;
+import com.bmaster.createrns.content.deposit.claiming.IDepositClaimer;
+import com.bmaster.createrns.content.deposit.claiming.ISublevelAwareDepositClaimer;
 import com.bmaster.createrns.content.deposit.info.DepositDurabilityManager;
 import com.bmaster.createrns.content.deposit.mining.MiningProcess;
 import com.bmaster.createrns.content.deposit.mining.recipe.DepositDurability;
@@ -223,19 +224,19 @@ public class MinerClaimingCharacterizationGameTest {
                     "All three miner operating areas should intersect");
             assertRegisteredClaimers(helper, minerB, minerA, minerB, minerC);
 
-            helper.assertFalse(minerA.behavior().isOperatingCrossSublevel(),
+            helper.assertFalse(minerA.behavior().isClaimingCrossSublevel(),
                     "Miner A should operate in its own sublevel");
-            helper.assertFalse(minerB.behavior().isOperatingCrossSublevel(),
+            helper.assertFalse(minerB.behavior().isClaimingCrossSublevel(),
                     "Miner B should operate in its own sublevel");
-            helper.assertFalse(minerC.behavior().isOperatingCrossSublevel(),
+            helper.assertFalse(minerC.behavior().isClaimingCrossSublevel(),
                     "Miner C should operate in its own sublevel");
 
             minerA.disassemble();
         });
 
         helper.runAtTickTime(8, () -> {
-            helper.assertValueEqual(minerA.behavior().getClaimedDepositBlocks(), Set.of(),
-                    "miner A claim after disassembly");
+            helper.assertTrue(minerA.behavior().getClaimedDepositBlocks() == null,
+                    "Miner A should have no claim after disassembly");
             assertRegisteredClaimers(helper, minerB, minerB, minerC);
 
             var areaB = getOperatingArea(helper, minerB);
@@ -267,8 +268,8 @@ public class MinerClaimingCharacterizationGameTest {
 
             helper.assertValueEqual(getClaimedBlocks(helper, minerB), expectedMinerBClaim,
                     "miner B claim after disassembling miner C");
-            helper.assertValueEqual(minerC.behavior().getClaimedDepositBlocks(), Set.of(),
-                    "miner C claim after disassembly");
+            helper.assertTrue(minerC.behavior().getClaimedDepositBlocks() == null,
+                    "Miner C should have no claim after disassembly");
             assertRegisteredClaimers(helper, minerB, minerB);
             helper.succeed();
         });
@@ -529,10 +530,8 @@ public class MinerClaimingCharacterizationGameTest {
         });
 
         helper.runAtTickTime(4, () -> {
-            helper.assertTrue(miner.behavior().getClaimedDepositBlocks() != null,
-                    "Disassembled miner should have a finalized claim");
-            helper.assertTrue(miner.behavior().getClaimedDepositBlocks().isEmpty(),
-                    "Disassembled miner should release its exclusive claim");
+            helper.assertTrue(miner.behavior().getClaimedDepositBlocks() == null,
+                    "Disassembled miner should clear its exclusive claim");
             helper.assertTrue(miner.process() == null, "Disassembled miner should clear its mining process");
             helper.succeed();
         });
@@ -560,7 +559,7 @@ public class MinerClaimingCharacterizationGameTest {
             helper.assertTrue(legacyTag.getCompound("claimer").get("claimed_blocks") instanceof ListTag,
                     "The legacy claim should use a list rather than the current long-array representation");
 
-            behavior.setClaimedDepositBlocks(null, false);
+            behavior.setClaimedDepositBlocks(null);
             behavior.read(legacyTag, helper.getLevel().registryAccess(), false);
 
             helper.assertTrue(behavior.getClaimedDepositBlocks() == null,
@@ -573,7 +572,7 @@ public class MinerClaimingCharacterizationGameTest {
             var expectedClaim = Set.of(absoluteDepositPos);
             helper.assertValueEqual(getClaimedBlocks(helper, miner), expectedClaim,
                     "claim reconstructed after loading legacy miner data");
-            helper.assertFalse(miner.behavior().isOperatingCrossSublevel(),
+            helper.assertFalse(miner.behavior().isClaimingCrossSublevel(),
                     "Legacy miner should reclaim deposits in its own sublevel");
             assertProcessTargetsMatchClaim(helper, miner, expectedClaim);
             helper.assertTrue(miner.contraptionItemCount(Items.COBBLESTONE) > cobblestoneBeforeLoad.get(),
@@ -605,7 +604,7 @@ public class MinerClaimingCharacterizationGameTest {
             helper.assertTrue(detectionDimensions != null,
                     "Assembled miner should have deposit detection dimensions");
             helper.assertTrue(claimedBlocks != null, "Assembled miner should initialize its local claim");
-            helper.assertFalse(behavior.isOperatingCrossSublevel(),
+            helper.assertFalse(behavior.isClaimingCrossSublevel(),
                     "Local claims should not be marked cross-sublevel");
 
             var adapter = OperatingSublevelAdapterHolder.getAdapter();
@@ -624,7 +623,7 @@ public class MinerClaimingCharacterizationGameTest {
     @GameTest(template = "empty16x16")
     public void crossSublevelOperatingAreaUsesRadiusLengthAndOffset(GameTestHelper helper) {
         var dimensions = new IDepositBlockOperator.DetectionDimensions(2, 6, 4);
-        var area = IDepositBlockOperator.createCrossSublevelDetectionArea(
+        var area = ISublevelAwareDepositClaimer.createCrossSublevelDetectionArea(
                 new BlockPos(10, 20, 30), Direction.DOWN, dimensions);
 
         helper.assertValueEqual(area.minX, 8.5, "detection area minimum X");
@@ -694,7 +693,7 @@ public class MinerClaimingCharacterizationGameTest {
     private static void assertRegisteredClaimers(
             GameTestHelper helper, MinerSetup referenceMiner, MinerSetup... expectedMiners
     ) {
-        var expectedClaimers = new HashSet<IDepositBlockClaimer>();
+        var expectedClaimers = new HashSet<IDepositClaimer>();
         for (var miner : expectedMiners) {
             expectedClaimers.add(miner.behavior());
         }
@@ -782,7 +781,7 @@ public class MinerClaimingCharacterizationGameTest {
         return first.stream().noneMatch(second::contains);
     }
 
-    private static class FixedAreaClaimer implements IDepositBlockClaimer {
+    private static class FixedAreaClaimer implements IDepositClaimer {
         private static final OperatingDimensions CLAIMING_AREA = new OperatingDimensions(1, 2);
 
         private final Level level;
@@ -805,18 +804,8 @@ public class MinerClaimingCharacterizationGameTest {
         }
 
         @Override
-        public OperatingSublevel getSublevel() {
-            return OperatingSublevelAdapterHolder.getAdapter().getOperatingSublevel(level, anchor);
-        }
-
-        @Override
         public OperatingDimensions getOperatingDimensions() {
             return CLAIMING_AREA;
-        }
-
-        @Override
-        public boolean isOperatingCrossSublevel() {
-            return false;
         }
 
         @Override
@@ -840,16 +829,12 @@ public class MinerClaimingCharacterizationGameTest {
         }
 
         @Override
-        public void setClaimedDepositBlocks(@Nullable Set<BlockPos> claimedBlocks, boolean crossSublevel) {
+        public void setClaimedDepositBlocks(@Nullable Set<BlockPos> claimedBlocks) {
             this.claimedBlocks = claimedBlocks;
         }
 
         @Override
         public void claimDepositBlocks() {
-        }
-
-        @Override
-        public void claimCrossSublevelDepositBlocks() {
         }
     }
 }

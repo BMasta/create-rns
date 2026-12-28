@@ -21,7 +21,7 @@ public class DepositClaimerInstanceHolder {
     private static final Object2ObjectOpenHashMap<SidedOperatingSublevel, ObjectOpenHashSet<BlockPos>> instances =
             new Object2ObjectOpenHashMap<>();
 
-    public static Set<IDepositBlockClaimer> getInstancesWithinManhattanDistance(Level level, BlockPos pos, int distance) {
+    public static Set<IDepositClaimer> getInstancesWithinManhattanDistance(Level level, BlockPos pos, int distance) {
         return getClaimers(level).stream()
                 .filter(i -> {
                     var start = i.getOperatingStart();
@@ -31,7 +31,7 @@ public class DepositClaimerInstanceHolder {
     }
 
     /// Does not add passed claimer to the set
-    public static Set<IDepositBlockClaimer> getInstancesWithIntersectingArea(BoundingBox area, IDepositBlockClaimer except) {
+    public static Set<IDepositClaimer> getInstancesWithIntersectingArea(BoundingBox area, IDepositClaimer except) {
         var level = except.getLevel();
         if (level == null) return Set.of();
         var claimerPos = except.getBlockPos();
@@ -48,7 +48,7 @@ public class DepositClaimerInstanceHolder {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public static Set<IDepositBlockClaimer> getInstancesWithIntersectingArea(Level level, BoundingBox area) {
+    public static Set<IDepositClaimer> getInstancesWithIntersectingArea(Level level, BoundingBox area) {
         var referencePos = new BlockPos(area.minX(), area.minY(), area.minZ());
         return getClaimers(level, SidedOperatingSublevel.of(level, referencePos)).stream()
                 .filter(c -> {
@@ -58,7 +58,7 @@ public class DepositClaimerInstanceHolder {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public static Set<IDepositBlockClaimer> getInstancesThatCanClaim(Level level, BlockPos pos) {
+    public static Set<IDepositClaimer> getInstancesThatCanClaim(Level level, BlockPos pos) {
         return getClaimers(level, SidedOperatingSublevel.of(level, pos)).stream()
                 .filter(m -> {
                     var cur_ma = m.getOperatingBoundingBox();
@@ -67,7 +67,7 @@ public class DepositClaimerInstanceHolder {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public static void addClaimer(IDepositBlockClaimer claimer) {
+    public static void addClaimer(IDepositClaimer claimer) {
         var level = claimer.getLevel();
         var area = claimer.getOperatingBoundingBox();
         if (level == null || area == null) return;
@@ -76,7 +76,7 @@ public class DepositClaimerInstanceHolder {
                 .add(claimer.getBlockPos());
     }
 
-    public static void removeClaimer(IDepositBlockClaimer claimer) {
+    public static void removeClaimer(IDepositClaimer claimer) {
         var level = claimer.getLevel();
         var area = claimer.getOperatingBoundingBox();
         if (level == null || area == null) return;
@@ -97,11 +97,11 @@ public class DepositClaimerInstanceHolder {
     }
 
     /// Reference position may be used to resolve a sublevel
-    private static ObjectOpenHashSet<IDepositBlockClaimer> getClaimers(Level level, SidedOperatingSublevel sublevel) {
+    private static ObjectOpenHashSet<IDepositClaimer> getClaimers(Level level, SidedOperatingSublevel sublevel) {
         var levelSet = instances.get(sublevel);
         if (levelSet == null) return new ObjectOpenHashSet<>();
 
-        var claimers = new ObjectOpenHashSet<IDepositBlockClaimer>();
+        var claimers = new ObjectOpenHashSet<IDepositClaimer>();
         var iterator = levelSet.iterator();
         while (iterator.hasNext()) {
             var bp = iterator.next();
@@ -118,7 +118,7 @@ public class DepositClaimerInstanceHolder {
         return claimers;
     }
 
-    private static ObjectOpenHashSet<IDepositBlockClaimer> getClaimers(Level level) {
+    private static ObjectOpenHashSet<IDepositClaimer> getClaimers(Level level) {
         return instances.keySet().stream()
                 .flatMap(sublevel -> getClaimers(level, sublevel).stream())
                 .collect(Collectors.toCollection(ObjectOpenHashSet::new));

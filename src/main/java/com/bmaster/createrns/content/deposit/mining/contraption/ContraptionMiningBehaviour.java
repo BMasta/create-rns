@@ -2,7 +2,7 @@ package com.bmaster.createrns.content.deposit.mining.contraption;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSSoundEvents;
-import com.bmaster.createrns.content.deposit.claiming.IDepositBlockClaimer;
+import com.bmaster.createrns.content.deposit.claiming.IDepositClaimer;
 import com.bmaster.createrns.content.deposit.mining.MinerEffectsGenerator;
 import com.bmaster.createrns.content.deposit.mining.behaviour.MiningBehaviour;
 import com.bmaster.createrns.content.deposit.mining.contraption.attachment.MinerEquipmentManager;
@@ -89,7 +89,7 @@ public class ContraptionMiningBehaviour extends MiningBehaviour {
     @Override
     public @Nullable BlockPos getOperatingStart() {
         if (equipment == null && !refreshEquipment()) return null;
-        return !isOperatingCrossSublevel()
+        return !isClaimingCrossSublevel()
                  ? equipment.mineHeadTipPos.relative(getOperatingDirection())
                  : crossSublevelStart;
     }
@@ -171,11 +171,11 @@ public class ContraptionMiningBehaviour extends MiningBehaviour {
             var area = getOperatingBoundingBox();
 
             // Reset miner state
-            setClaimedDepositBlocks(Set.of(), false);
+            releaseClaimedDepositBlocks();
             equipment = null;
 
             // Let other miners reclaim the cleared area
-            if (area != null) IDepositBlockClaimer.reclaimArea(area, this);
+            if (area != null) IDepositClaimer.reclaimArea(area, this);
         }
     }
 

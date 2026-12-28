@@ -102,7 +102,7 @@ public class FullMinerStatusDisplaySourceGameTest {
         helper.runAtTickTime(2, () -> {
             withInfiniteDeposits(true, () -> assertFullStatus(helper, displayLink, INFINITE_RESOURCE_LINES));
 
-            miner.behavior().setClaimedDepositBlocks(Set.of(), false);
+            miner.behavior().setClaimedDepositBlocks(Set.of());
             withInfiniteDeposits(false, () -> assertFullStatus(helper, displayLink, OUT_OF_RESOURCES_LINES));
             helper.succeed();
         });

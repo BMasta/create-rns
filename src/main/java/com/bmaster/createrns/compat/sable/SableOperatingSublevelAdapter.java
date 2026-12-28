@@ -1,6 +1,7 @@
 package com.bmaster.createrns.compat.sable;
 
 import com.bmaster.createrns.RNSTags;
+import com.bmaster.createrns.content.deposit.claiming.ISublevelAwareDepositClaimer;
 import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator;
 import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator.DetectionDimensions;
 import com.bmaster.createrns.content.deposit.operating.sublevel.OperatingSublevelAdapter;
@@ -132,7 +133,7 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
         var logicalContact = contact.getCenter();
         if (operatorPose != null) logicalContact = operatorPose.transformPosition(logicalContact);
 
-        var detectionArea = IDepositBlockOperator.createCrossSublevelDetectionArea(
+        var detectionArea = ISublevelAwareDepositClaimer.createCrossSublevelDetectionArea(
                 contact, operatingDirection, operatingDimensions);
         var operatingBounds = new BoundingBox3d(detectionArea);
         if (operatorPose != null) operatingBounds.transform(operatorPose);

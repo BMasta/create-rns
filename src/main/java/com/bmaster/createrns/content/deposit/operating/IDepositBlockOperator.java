@@ -41,44 +41,17 @@ public interface IDepositBlockOperator {
         return visited;
     }
 
-    static AABB createCrossSublevelDetectionArea(
-            BlockPos contact, Direction operatingDirection, DetectionDimensions detectionDimensions
-    ) {
-        var center = contact.getCenter().relative(operatingDirection, detectionDimensions.detectionOffset());
-        var halfLength = detectionDimensions.detectionLength() / 2;
-        var xRadius = operatingDirection.getAxis() == Direction.Axis.X ? halfLength : detectionDimensions.detectionRadius();
-        var yRadius = operatingDirection.getAxis() == Direction.Axis.Y ? halfLength : detectionDimensions.detectionRadius();
-        var zRadius = operatingDirection.getAxis() == Direction.Axis.Z ? halfLength : detectionDimensions.detectionRadius();
-        return new AABB(
-                center.x - xRadius,
-                center.y - yRadius,
-                center.z - zRadius,
-                center.x + xRadius,
-                center.y + yRadius,
-                center.z + zRadius
-        );
-    }
-
     BlockPos getBlockPos();
 
     @Nullable Level getLevel();
 
-    @Nullable OperatingSublevel getSublevel();
-
-    boolean isOperatingCrossSublevel();
-
     /// The position from which the operator projects operating area and detection area
     @Nullable BlockPos getOperatingContact();
 
-    /// The root position in the operating area that touches the contact.
-    /// For cross-sublevel operations, contact and start will be in different sublevels.
+    /// The root position in the operating area that touches the contact
     @Nullable BlockPos getOperatingStart();
 
     @Nullable OperatingDimensions getOperatingDimensions();
-
-    default @Nullable DetectionDimensions getDetectionDimensions() {
-        return null;
-    }
 
     Direction getOperatingDirection();
 

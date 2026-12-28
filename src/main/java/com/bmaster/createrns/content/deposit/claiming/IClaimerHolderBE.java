@@ -4,7 +4,7 @@ import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator;
 import com.bmaster.createrns.content.deposit.operating.IOperatorHolderBE;
 
 public interface IClaimerHolderBE extends IOperatorHolderBE {
-    IDepositBlockClaimer getClaimer();
+    IDepositClaimer getClaimer();
 
     @Override
     default IDepositBlockOperator getOperator() {

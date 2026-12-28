@@ -2,7 +2,6 @@ package com.bmaster.createrns.content.deposit.claiming;
 
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.content.deposit.operating.sublevel.OperatingSublevelAdapter.OperatingSublevel;
-import com.bmaster.createrns.content.deposit.operating.sublevel.OperatingSublevelAdapterHolder;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -24,12 +23,10 @@ import java.util.stream.Collectors;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements IDepositBlockClaimer {
+public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements IDepositClaimer {
     protected final Supplier<Direction> operatingDirection;
-    protected boolean crossSublevel = false;
     protected int claimedBlocksVersion = 0;
     protected @Nullable Set<BlockPos> claimedDepositBlocks = null;
-    protected @Nullable BlockPos crossSublevelStart = null;
 
     private final SmartBlockEntity sbe;
     // Defers claimer deserialization
@@ -61,10 +58,30 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
         if (level.isClientSide) DepositClaimerOutlineRenderer.removeClaimer(this);
     }
 
-    protected void onClaimedBlocksChanged() {
-        claimedBlocksVersion++;
+    @Override
+    public @Nullable Set<BlockPos> getClaimedDepositBlocks() {
+        return claimedDepositBlocks;
+    }
+
+    protected void beforeDepositBlocksClaimed() {
         var level = getLevel();
-        if (level != null && level.isClientSide) DepositClaimerOutlineRenderer.flashOutline();
+        if (level == null) return;
+        DepositClaimerInstanceHolder.removeClaimer(this);
+        if (level.isClientSide) DepositClaimerOutlineRenderer.removeClaimer(this);
+    }
+
+    @Override
+    public void setClaimedDepositBlocks(@Nullable Set<BlockPos> claimedBlocks) {
+        var level = getLevel();
+        if (level == null) return;
+
+        beforeDepositBlocksClaimed();
+        claimedDepositBlocks = claimedBlocks;
+        afterDepositBlocksClaimed();
+
+        if (!level.isClientSide) {
+            sbe.notifyUpdate();
+        }
     }
 
     @Override
@@ -72,15 +89,11 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
         var level = getLevel();
         if (level == null || level.isClientSide || !canClaimDepositBlocks()) return;
 
-        DepositClaimerInstanceHolder.removeClaimer(this);
-
-        crossSublevel = false;
+        beforeDepositBlocksClaimed();
         claimedDepositBlocks = getClaimableDepositVein().stream()
                 .filter(this::isDepositBlockOperable)
                 .collect(Collectors.toSet());
-
-        DepositClaimerInstanceHolder.addClaimer(this);
-        onClaimedBlocksChanged();
+        afterDepositBlocksClaimed();
 
         var pos = getPos();
         CreateRNS.LOGGER.trace("Operator at {}, {}, {} claimed {} deposit blocks",
@@ -89,49 +102,33 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
         sbe.notifyUpdate();
     }
 
-    @Override
-    public void claimCrossSublevelDepositBlocks() {
+    protected void afterDepositBlocksClaimed() {
         var level = getLevel();
-        if (level == null || level.isClientSide || crossSublevelStart == null || !canClaimDepositBlocks() ||
-                claimedDepositBlocks == null || (!crossSublevel && !claimedDepositBlocks.isEmpty())) return;
-
-        DepositClaimerInstanceHolder.removeClaimer(this);
-
-        crossSublevel = true;
-        claimedDepositBlocks = getClaimableDepositVein().stream()
-                .filter(this::isDepositBlockOperable)
-                .collect(Collectors.toSet());
-
+        if (level == null) return;
+        claimedBlocksVersion++;
         DepositClaimerInstanceHolder.addClaimer(this);
-        onClaimedBlocksChanged();
-
-        var pos = getPos();
-        CreateRNS.LOGGER.trace("Operator at {}, {}, {} claimed {} deposit blocks in another sublevel",
-                pos.getX(), pos.getY(), pos.getZ(), claimedDepositBlocks.size());
+        if (level.isClientSide) {
+            DepositClaimerOutlineRenderer.addClaimer(this);
+            DepositClaimerOutlineRenderer.flashOutline();
+        }
     }
 
     @Override
     public void write(CompoundTag nbt, Provider provider, boolean clientPacket) {
         super.write(nbt, provider, clientPacket);
 
-        var claimer = new CompoundTag();
-        var claimedBlocks = getClaimedDepositBlocks();
+        var cTag = new CompoundTag();
 
-        if (claimedBlocks != null) {
-            claimer.putLongArray("claimed_blocks", claimedBlocks.stream()
+        if (claimedDepositBlocks != null) {
+            cTag.putLongArray("claimed_blocks", claimedDepositBlocks.stream()
                     .mapToLong(BlockPos::asLong)
                     .toArray());
-            var start = getOperatingStart();
-            if (start != null) {
-                claimer.putBoolean("cross_sublevel", crossSublevel);
-                claimer.putLong("start", start.asLong());
-            }
         }
         if (clientPacket) {
-            claimer.putInt("claimed_blocks_version", claimedBlocksVersion);
+            cTag.putInt("claimed_blocks_version", claimedBlocksVersion);
         }
 
-        nbt.put("claimer", claimer);
+        nbt.put("claimer", cTag);
     }
 
     @Override
@@ -142,7 +139,7 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
         pendingClaimerTag = new Tuple<>(cTag, clientPacket);
     }
 
-    private void readDeferred() {
+    protected void readDeferred() {
         var level = getLevel();
         if (pendingClaimerTag == null || level == null) return;
         var cTag = pendingClaimerTag.getA();
@@ -156,24 +153,15 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
                     .map(a -> BlockPos.of(a.getAsLong()))
                     .collect(Collectors.toSet());
         }
-        boolean cs = newlyClaimedBlocks != null && cTag.contains("start") && cTag.getBoolean("cross_sublevel");
-        if (cs) crossSublevelStart = BlockPos.of(cTag.getLong("start"));
 
         boolean hasVersion = cTag.contains("claimed_blocks_version");
         int version = cTag.getInt("claimed_blocks_version");
-        if (clientPacket && hasVersion && claimedBlocksVersion == version && Objects.equals(newlyClaimedBlocks, claimedDepositBlocks)) return;
-
-        // If a miner is moved to a different sublevel, it gets recreated with its nbt copied.
-        // In such cases we have to ensure that the previously-claimed deposits are invalidated.
-        if (!clientPacket && claimedDepositBlocks == null && newlyClaimedBlocks != null && !cs) {
-            var adapter = OperatingSublevelAdapterHolder.getAdapter();
-            if (newlyClaimedBlocks.isEmpty() || !adapter.isSameSublevel(level, getPos(),
-                    level, newlyClaimedBlocks.iterator().next())) {
-                newlyClaimedBlocks = null;
-            }
+        if (clientPacket && hasVersion && claimedBlocksVersion == version &&
+                Objects.equals(newlyClaimedBlocks, claimedDepositBlocks)) {
+            return;
         }
 
-        setClaimedDepositBlocks(newlyClaimedBlocks, cs);
+        setClaimedDepositBlocks(newlyClaimedBlocks);
         if (hasVersion) claimedBlocksVersion = version;
 
         if (!clientPacket) enforceExclusiveClaim();
@@ -192,8 +180,6 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
         if (claimedDepositBlocks == null) {
             claimDepositBlocks();
         }
-
-        refreshCrossSublevelClaim();
     }
 
     @Override
@@ -211,79 +197,6 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
         return sbe.getLevel();
     }
 
-    @Override
-    public @Nullable OperatingSublevel getSublevel() {
-        var level = getLevel();
-        var pos = getPos();
-        if (level == null || pos == null) return null;
-        return OperatingSublevel.of(level, pos);
-    }
-
-    @Override
-    public boolean isOperatingCrossSublevel() {
-        return crossSublevel;
-    }
-
-    @Override
-    public @Nullable Set<BlockPos> getClaimedDepositBlocks() {
-        return claimedDepositBlocks;
-    }
-
-    @Override
-    public void setClaimedDepositBlocks(@Nullable Set<BlockPos> claimedBlocks, boolean crossSublevel) {
-        var level = getLevel();
-        if (level == null) return;
-
-        DepositClaimerInstanceHolder.removeClaimer(this);
-        if (level.isClientSide) DepositClaimerOutlineRenderer.removeClaimer(this);
-
-        claimedDepositBlocks = claimedBlocks;
-        this.crossSublevel = crossSublevel;
-        onClaimedBlocksChanged();
-
-        DepositClaimerInstanceHolder.addClaimer(this);
-        if (level.isClientSide) {
-            DepositClaimerOutlineRenderer.addClaimer(this);
-            DepositClaimerOutlineRenderer.flashOutline();
-        }
-
-        else sbe.notifyUpdate();
-    }
-
-    protected void refreshCrossSublevelClaim() {
-        var level = getLevel();
-        var contact = getOperatingContact();
-        var dimensions = getDetectionDimensions();
-        if (level == null || level.isClientSide || contact == null || dimensions == null ||
-                claimedDepositBlocks == null || (!crossSublevel && !claimedDepositBlocks.isEmpty())) return;
-
-        var direction = getOperatingDirection();
-        var adapter = OperatingSublevelAdapterHolder.getAdapter();
-        var ownSublevel = OperatingSublevel.of(level, contact);
-
-        var detectedBlocks = adapter.getCrossSublevelDepositBlocks(level, ownSublevel, contact, direction, dimensions);
-        if (crossSublevelStart == null && detectedBlocks.isEmpty()) return;
-        if (crossSublevelStart != null && crossSublevelStart.equals(detectedBlocks.closest())) return;
-
-        // Cross-sublevel start changed
-
-        var area = getOperatingBoundingBox();
-
-        // Release existing cross-sublevel claim if needed
-        if (!claimedDepositBlocks.isEmpty()) {
-            setClaimedDepositBlocks(Set.of(), false);
-        }
-
-        // Update operating source
-        crossSublevelStart = detectedBlocks.closest();
-
-        // Claim new blocks
-        claimCrossSublevelDepositBlocks();
-
-        // Let other miners reclaim the area
-        if (area != null) IDepositBlockClaimer.reclaimArea(area, this);
-    }
-
     /// Go through claimed blocks of intersecting claimers and ensure none of them claim the same blocks as us.
     /// If they do, force them to drop the claim to those blocks.
     protected void enforceExclusiveClaim() {
@@ -297,7 +210,7 @@ public abstract class ClaimingBehaviour extends BlockEntityBehaviour implements 
             otherClaimedBlocksExclusive.removeAll(claimedDepositBlocks);
             if (otherClaimedBlocks.size() == otherClaimedBlocksExclusive.size()) continue;
 
-            claimer.setClaimedDepositBlocks(otherClaimedBlocksExclusive, claimer.isOperatingCrossSublevel());
+            claimer.setClaimedDepositBlocks(otherClaimedBlocksExclusive);
         }
     }
 }

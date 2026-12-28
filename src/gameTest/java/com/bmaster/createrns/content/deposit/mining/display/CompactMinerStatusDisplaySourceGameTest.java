@@ -99,7 +99,7 @@ public class CompactMinerStatusDisplaySourceGameTest {
         miner.assemble(TEST_RPM);
 
         helper.runAtTickTime(2, () -> {
-            miner.behavior().setClaimedDepositBlocks(Set.of(), false);
+            miner.behavior().setClaimedDepositBlocks(Set.of());
             helper.assertTrue(miner.isRunning(), "Miner should be assembled");
             helper.assertTrue(miner.behavior().getClaimedDepositBlocks().isEmpty(),
                     "Miner should not have any claimed deposit blocks");

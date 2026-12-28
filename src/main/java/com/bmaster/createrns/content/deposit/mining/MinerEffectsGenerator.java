@@ -133,7 +133,7 @@ public class MinerEffectsGenerator {
         var selectedParticle = particleOptions.get(r.nextInt(0, particleOptions.size()));
 
         double forwardOffset = 0.5;
-        if (be.miningBehaviour.isOperatingCrossSublevel()) {
+        if (be.miningBehaviour.isClaimingCrossSublevel()) {
             var target = be.miningBehaviour.getOperatingStart();
             if (target != null) {
                 double maxOffset = 0.25 * mineHeadSize.modelScale + 0.5;

@@ -27,14 +27,14 @@ public class DepositClaimerOutlineRenderer {
     public static final int OUTLINE_MAX_DIST = 64;
 
     private static final String totalSlot = CreateRNS.ID + ".claimedTotal";
-    private static final Set<IDepositBlockClaimer> keptClaimers = new HashSet<>();
-    private static final Set<IDepositBlockClaimer> addedClaimers = new HashSet<>();
+    private static final Set<IDepositClaimer> keptClaimers = new HashSet<>();
+    private static final Set<IDepositClaimer> addedClaimers = new HashSet<>();
     private static Set<BlockPos> totalOutline = new HashSet<>();
     private static boolean outlineActive = false;
     private static boolean outlineChanged = false;
     private static int ttl = 0;
 
-    public static void addClaimer(IDepositBlockClaimer claimer) {
+    public static void addClaimer(IDepositClaimer claimer) {
         var player = Minecraft.getInstance().player;
         if (!outlineActive || player == null || addedClaimers.contains(claimer)) return;
         outlineChanged = true;
@@ -46,7 +46,7 @@ public class DepositClaimerOutlineRenderer {
         addedClaimers.add(claimer);
     }
 
-    public static void removeClaimer(IDepositBlockClaimer claimer) {
+    public static void removeClaimer(IDepositClaimer claimer) {
         if (!outlineActive) return;
         outlineChanged = true;
         addedClaimers.remove(claimer);

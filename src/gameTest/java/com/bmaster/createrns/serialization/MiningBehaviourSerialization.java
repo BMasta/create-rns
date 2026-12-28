@@ -84,7 +84,7 @@ public class MiningBehaviourSerialization {
             var diskTag = new CompoundTag();
             behavior.write(diskTag, helper.getLevel().registryAccess(), false);
 
-            behavior.setClaimedDepositBlocks(null, false);
+            behavior.setClaimedDepositBlocks(null);
             behavior.read(diskTag, helper.getLevel().registryAccess(), false);
             behavior.read(diskTag, helper.getLevel().registryAccess(), false);
 
@@ -122,7 +122,7 @@ public class MiningBehaviourSerialization {
                     "Client packet should contain the claimed-blocks version");
             int version = claimerTag.getInt(CLAIMED_BLOCKS_VERSION_KEY);
 
-            behavior.setClaimedDepositBlocks(Set.of(), false);
+            behavior.setClaimedDepositBlocks(Set.of());
             claimerTag.putInt(CLAIMED_BLOCKS_VERSION_KEY, version + 1);
             clientPacket.remove("process");
             behavior.read(clientPacket, helper.getLevel().registryAccess(), true);
@@ -155,7 +155,7 @@ public class MiningBehaviourSerialization {
             behavior.write(diskTag, helper.getLevel().registryAccess(), false);
             helper.assertTrue(diskTag.contains("process"), "Disk data should contain mining process state");
 
-            behavior.setClaimedDepositBlocks(null, false);
+            behavior.setClaimedDepositBlocks(null);
             behavior.read(diskTag, helper.getLevel().registryAccess(), false);
             helper.assertTrue(behavior.getClaimedDepositBlocks() == null,
                     "Disk claim deserialization should remain deferred until the next behavior tick");
@@ -311,7 +311,7 @@ public class MiningBehaviourSerialization {
 
         helper.runAtTickTime(2, () -> {
             var behavior = miner.behavior();
-            behavior.setClaimedDepositBlocks(null, false);
+            behavior.setClaimedDepositBlocks(null);
 
             var clientPacket = new CompoundTag();
             behavior.write(clientPacket, helper.getLevel().registryAccess(), true);

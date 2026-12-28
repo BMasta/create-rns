@@ -1,12 +1,12 @@
 package com.bmaster.createrns.content.deposit.mining;
 
-import com.bmaster.createrns.content.deposit.claiming.IDepositBlockClaimer;
+import com.bmaster.createrns.content.deposit.claiming.IDepositClaimer;
 import com.bmaster.createrns.content.deposit.mining.recipe.catalyst.Catalyst;
 
 import javax.annotation.Nullable;
 import java.util.Set;
 
-public interface IDepositBlockMiner extends IDepositBlockClaimer {
+public interface IDepositMiner extends IDepositClaimer {
     @Nullable
     MinerSpec getSpec();
 

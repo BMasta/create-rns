@@ -13,14 +13,14 @@ import java.util.Set;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-public interface IDepositBlockClaimer extends IDepositBlockOperator {
+public interface IDepositClaimer extends IDepositBlockOperator {
     /// All claimers whose area intersects the provided area will reclaim their blocks
 
-    static void reclaimArea(BoundingBox area, IDepositBlockClaimer except) {
+    static void reclaimArea(BoundingBox area, IDepositClaimer except) {
         var claimers = DepositClaimerInstanceHolder.getInstancesWithIntersectingArea(area, except);
         for (var c : claimers) {
             c.claimDepositBlocks();
-            c.claimCrossSublevelDepositBlocks();
+            if (c instanceof ISublevelAwareDepositClaimer slClaimer) slClaimer.claimCrossSublevelDepositBlocks();
         }
         CreateRNS.LOGGER.trace("Deposit block states changed. Updated {} nearby claimers.", claimers.size());
     }
@@ -29,18 +29,16 @@ public interface IDepositBlockClaimer extends IDepositBlockOperator {
         var claimers = DepositClaimerInstanceHolder.getInstancesThatCanClaim(level, pos);
         for (var c : claimers) {
             c.claimDepositBlocks();
-            c.claimCrossSublevelDepositBlocks();
+            if (c instanceof ISublevelAwareDepositClaimer slClaimer) slClaimer.claimCrossSublevelDepositBlocks();
         }
         CreateRNS.LOGGER.trace("Deposit block state changed. Updated {} nearby claimers.", claimers.size());
     }
 
     @Nullable Set<BlockPos> getClaimedDepositBlocks();
 
-    void setClaimedDepositBlocks(@Nullable Set<BlockPos> positions, boolean crossSublevel);
+    void setClaimedDepositBlocks(@Nullable Set<BlockPos> positions);
 
     void claimDepositBlocks();
-
-    void claimCrossSublevelDepositBlocks();
 
     default Set<BlockPos> getClaimableDepositVein() {
         var level = getLevel();

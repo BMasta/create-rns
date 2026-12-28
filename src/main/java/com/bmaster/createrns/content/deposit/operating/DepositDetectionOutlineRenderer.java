@@ -2,6 +2,7 @@ package com.bmaster.createrns.content.deposit.operating;
 
 import com.bmaster.createrns.content.deposit.claiming.ClaimingBehaviour;
 import com.bmaster.createrns.content.deposit.claiming.DepositClaimerInstanceHolder;
+import com.bmaster.createrns.content.deposit.claiming.ISublevelAwareDepositClaimer;
 import com.bmaster.createrns.content.deposit.operating.sublevel.OperatingSublevelAdapter.OperatingSublevel;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.createmod.catnip.outliner.Outliner;
@@ -46,16 +47,16 @@ public final class DepositDetectionOutlineRenderer {
         var currentSlots = new ObjectOpenHashSet<DetectionAreaSlot>();
         for (var claimer : DepositClaimerInstanceHolder.getInstancesWithinManhattanDistance(
                 level, player.blockPosition(), OUTLINE_MAX_DIST)) {
-            if (!(claimer instanceof ClaimingBehaviour operatingBehaviour)) continue;
+            if (!(claimer instanceof ISublevelAwareDepositClaimer slClaimer)) continue;
 
-            var contact = operatingBehaviour.getOperatingContact();
-            var direction = operatingBehaviour.getOperatingDirection();
-            var dimensions = operatingBehaviour.getDetectionDimensions();
+            var contact = slClaimer.getOperatingContact();
+            var direction = slClaimer.getOperatingDirection();
+            var dimensions = slClaimer.getDetectionDimensions();
             if (contact == null || dimensions == null) continue;
-            var area = IDepositBlockOperator.createCrossSublevelDetectionArea(contact, direction, dimensions);
+            var area = ISublevelAwareDepositClaimer.createCrossSublevelDetectionArea(contact, direction, dimensions);
 
             var sublevel = OperatingSublevel.of(level, contact);
-            var slot = new DetectionAreaSlot(operatingBehaviour.getBlockPos(), sublevel);
+            var slot = new DetectionAreaSlot(slClaimer.getBlockPos(), sublevel);
             currentSlots.add(slot);
             Outliner.getInstance()
                     .showAABB(slot, area)

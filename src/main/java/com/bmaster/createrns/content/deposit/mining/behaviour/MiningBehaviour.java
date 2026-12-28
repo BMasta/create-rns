@@ -1,8 +1,8 @@
 package com.bmaster.createrns.content.deposit.mining.behaviour;
 
-import com.bmaster.createrns.content.deposit.claiming.ClaimingBehaviour;
+import com.bmaster.createrns.content.deposit.claiming.SublevelAwareClaimingBehaviour;
 import com.bmaster.createrns.content.deposit.info.DepositDurabilityManager;
-import com.bmaster.createrns.content.deposit.mining.IDepositBlockMiner;
+import com.bmaster.createrns.content.deposit.mining.IDepositMiner;
 import com.bmaster.createrns.content.deposit.mining.MiningProcess;
 import com.bmaster.createrns.content.deposit.mining.MiningStats;
 import com.bmaster.createrns.content.deposit.mining.recipe.MiningRecipeLookup;
@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-public abstract class MiningBehaviour extends ClaimingBehaviour implements IDepositBlockMiner {
+public abstract class MiningBehaviour extends SublevelAwareClaimingBehaviour implements IDepositMiner {
     public final MiningStats stats = new MiningStats();
 
     protected final KineticBlockEntity kBE;
@@ -73,10 +73,10 @@ public abstract class MiningBehaviour extends ClaimingBehaviour implements IDepo
     }
 
     @Override
-    public void setClaimedDepositBlocks(@Nullable Set<BlockPos> claimedBlocks, boolean crossSublevel) {
+    public void setClaimedDepositBlocks(@Nullable Set<BlockPos> claimedBlocks) {
         var level = getLevel();
         if (level != null && !level.isClientSide) collect();
-        super.setClaimedDepositBlocks(claimedBlocks, crossSublevel);
+        super.setClaimedDepositBlocks(claimedBlocks);
     }
 
     @Override
@@ -171,8 +171,8 @@ public abstract class MiningBehaviour extends ClaimingBehaviour implements IDepo
     }
 
     @Override
-    protected void onClaimedBlocksChanged() {
-        super.onClaimedBlocksChanged();
+    protected void afterDepositBlocksClaimed() {
+        super.afterDepositBlocksClaimed();
         unInitProcess();
         var level = getLevel();
         if (level == null || level.isClientSide || claimedDepositBlocks == null) return;

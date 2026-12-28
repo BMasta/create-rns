@@ -3,7 +3,8 @@ package com.bmaster.createrns.compat.aeronautics;
 import com.bmaster.createrns.CreateRNS;
 import com.bmaster.createrns.RNSDeposits;
 import com.bmaster.createrns.content.deposit.claiming.DepositClaimerInstanceHolder;
-import com.bmaster.createrns.content.deposit.claiming.IDepositBlockClaimer;
+import com.bmaster.createrns.content.deposit.claiming.IDepositClaimer;
+import com.bmaster.createrns.content.deposit.claiming.ISublevelAwareDepositClaimer;
 import com.bmaster.createrns.content.deposit.mining.contraption.MinerBearingBlockEntity;
 import com.bmaster.createrns.content.deposit.operating.sublevel.OperatingSublevelAdapter.OperatingSublevel;
 import com.bmaster.createrns.infrastructure.ServerConfig;
@@ -251,9 +252,9 @@ public class MinerClaimingPhysicsGameTest {
                     expectedMainClaim, "Miner B main-sublevel claim");
             var crossSublevelClaim = assertClaimerClaim(helper, movedClaimer,
                     expectedCrossSublevelClaim, "Miner A cross-sublevel claim");
-            helper.assertFalse(remainingBearing.miningBehaviour.isOperatingCrossSublevel(),
+            helper.assertFalse(remainingBearing.miningBehaviour.isClaimingCrossSublevel(),
                     "Miner B should operate locally in the main sublevel");
-            helper.assertTrue(movedClaimer.isOperatingCrossSublevel(),
+            helper.assertTrue(movedClaimer.isClaimingCrossSublevel(),
                     "Miner A should operate across sublevels");
             helper.assertTrue(disjoint(mainClaim, crossSublevelClaim),
                     "Final miner claims should not overlap");
@@ -270,9 +271,9 @@ public class MinerClaimingPhysicsGameTest {
         helper.assertTrue(movedClaim != null, "Miner B should initialize its physics-sublevel claim");
         helper.assertValueEqual(movedClaim.size(), ATTACHED_DEPOSIT_COUNT,
                 "number of deposits claimed by Miner B in the physics sublevel");
-        helper.assertFalse(remainingBearing.miningBehaviour.isOperatingCrossSublevel(),
+        helper.assertFalse(remainingBearing.miningBehaviour.isClaimingCrossSublevel(),
                 "Miner A should operate locally in the main sublevel");
-        helper.assertFalse(movedClaimer.isOperatingCrossSublevel(),
+        helper.assertFalse(movedClaimer.isClaimingCrossSublevel(),
                 "Miner B should operate locally in its physics sublevel");
         helper.assertTrue(disjoint(mainClaim, movedClaim), "Final miner claims should not overlap");
 
@@ -284,13 +285,15 @@ public class MinerClaimingPhysicsGameTest {
         }
     }
 
-    private static IDepositBlockClaimer getPhysicsSublevelClaimer(
+    private static ISublevelAwareDepositClaimer getPhysicsSublevelClaimer(
             GameTestHelper helper, BlockPos originalBearingPos
     ) {
         var level = helper.getLevel();
         var referencePos = helper.absolutePos(originalBearingPos);
         var claimers = DepositClaimerInstanceHolder.getInstancesWithinManhattanDistance(
                         level, referencePos, CLAIMER_SEARCH_DISTANCE).stream()
+                .filter(ISublevelAwareDepositClaimer.class::isInstance)
+                .map(ISublevelAwareDepositClaimer.class::cast)
                 .filter(claimer -> {
                     var sublevel = claimer.getSublevel();
                     return sublevel != null && !sublevel.identity().equals(OperatingSublevel.MAIN_ID);
@@ -301,7 +304,7 @@ public class MinerClaimingPhysicsGameTest {
     }
 
     private static Set<BlockPos> assertClaimerClaim(
-            GameTestHelper helper, IDepositBlockClaimer claimer, Set<BlockPos> expected, String description
+            GameTestHelper helper, IDepositClaimer claimer, Set<BlockPos> expected, String description
     ) {
         var claimedBlocks = claimer.getClaimedDepositBlocks();
         helper.assertTrue(claimedBlocks != null, description + " should be initialized");
