@@ -95,7 +95,6 @@ minecraft {
             mods {
                 "${mod_id}" {
                     source sourceSets.main
-                    source gameTestSourceSet
                 }
             }
         }
@@ -115,6 +114,12 @@ minecraft {
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
             source gameTestSourceSet
+            // Test fixtures must only be part of the mod for GameTest launches.
+            mods {
+                "${mod_id}" {
+                    source gameTestSourceSet
+                }
+            }
             args '--universe', gameTestUniverseDir.get().asFile.absolutePath, '--world', 'world'
             jvmArgs "-ea"
         }
