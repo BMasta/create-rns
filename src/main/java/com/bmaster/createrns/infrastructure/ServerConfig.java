@@ -82,5 +82,33 @@ public class ServerConfig {
             .worldRestart()
             .define("showFoundDepositsOnMap", true);
 
+    public static final ModConfigSpec.BooleanValue MINE_HEAD_BREAKS_BLOCKS = BUILDER
+            .comment("""
+                     Whether Mine Heads can break regular blocks.
+                     Only works for miners in secondary sublevels (requires Create Aeronautics).\
+                    """)
+            .define("mineHeadsBreakBlocks", true);
+
+    public static final ModConfigSpec.DoubleValue SMALL_BREAKING_RADIUS = BUILDER
+            .comment("""
+                     Radius in which a miner with a small Mine Head can break regular blocks. Fractional values
+                     are supported. Only works for miners in secondary sublevels (requires Create Aeronautics).\
+                    """)
+            .defineInRange("smallBreakingRadius", 1.0, 0.0, Double.MAX_VALUE);
+
+    public static final ModConfigSpec.DoubleValue LARGE_BREAKING_RADIUS = BUILDER
+            .comment("""
+                     Radius in which a miner with a large Mine Head can break regular blocks. Fractional values
+                     are supported. Only works for miners in secondary sublevels (requires Create Aeronautics).\
+                    """)
+            .defineInRange("largeBreakingRadius", 2.0, 0.0, Double.MAX_VALUE);
+
+    public static final ModConfigSpec.DoubleValue HUGE_BREAKING_RADIUS = BUILDER
+            .comment("""
+                     Radius in which a miner with a huge Mine Head can break regular blocks. Fractional values
+                     are supported. Only works for miners in secondary sublevels (requires Create Aeronautics).\
+                    """)
+            .defineInRange("hugeBreakingRadius", 3.0, 0.0, Double.MAX_VALUE);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 }

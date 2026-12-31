@@ -3,6 +3,7 @@ package com.bmaster.createrns.content.deposit.mining.contraption;
 import com.bmaster.createrns.content.deposit.mining.IDepositMiner;
 import com.bmaster.createrns.content.deposit.mining.IHaveAdaptiveGoggleInformation;
 import com.bmaster.createrns.content.deposit.mining.IMinerHolderBE;
+import com.bmaster.createrns.content.deposit.mining.behaviour.CrossSublevelLayerBreakingBehaviour;
 import com.bmaster.createrns.util.GoggleTooltipModifiers;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.content.contraptions.AssemblyException;
@@ -26,6 +27,7 @@ import java.util.function.BiFunction;
 public class MinerBearingBlockEntity extends MechanicalBearingBlockEntity
         implements IHaveAdaptiveGoggleInformation, IMinerHolderBE {
     public ContraptionMiningBehaviour miningBehaviour;
+    public CrossSublevelLayerBreakingBehaviour crossSublevelLayerBreakingBehaviour;
 
     public MinerBearingBlockEntity(BlockEntityType<MinerBearingBlockEntity> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -77,6 +79,7 @@ public class MinerBearingBlockEntity extends MechanicalBearingBlockEntity
         if (running) return;
 
         miningBehaviour.refresh();
+        crossSublevelLayerBreakingBehaviour.reset();
         miningBehaviour.stats.reset();
         sendData();
     }
@@ -86,6 +89,8 @@ public class MinerBearingBlockEntity extends MechanicalBearingBlockEntity
         super.addBehaviours(behaviours);
         miningBehaviour = new ContraptionMiningBehaviour(this);
         behaviours.add(miningBehaviour);
+        crossSublevelLayerBreakingBehaviour = new CrossSublevelLayerBreakingBehaviour(this);
+        behaviours.add(crossSublevelLayerBreakingBehaviour);
     }
 
     @Override

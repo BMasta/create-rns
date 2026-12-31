@@ -1,5 +1,6 @@
 package com.bmaster.createrns.content.deposit.operating.sublevel;
 
+import com.bmaster.createrns.RNSTags;
 import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator.DetectionDimensions;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.Predicate;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -35,14 +37,22 @@ public interface OperatingSublevelAdapter {
         return OptionalDouble.empty();
     }
 
-    CrossSublevelDepositBlocks getCrossSublevelDepositBlocks(
+    default CrossSublevelBlocks getCrossSublevelDepositBlocks(
             Level level, OperatingSublevel operatorSublevel, BlockPos contact,
             Direction operatingDirection, DetectionDimensions operatingDimensions
+    ) {
+        return getCrossSublevelBlocks(level, operatorSublevel, contact, operatingDirection, operatingDimensions,
+                pos -> level.getBlockState(pos).is(RNSTags.RNSBlockTags.DEPOSIT_BLOCKS));
+    }
+
+    CrossSublevelBlocks getCrossSublevelBlocks(
+            Level level, OperatingSublevel operatorSublevel, BlockPos contact,
+            Direction operatingDirection, DetectionDimensions dimensions, Predicate<BlockPos> eligible
     );
 
-    record CrossSublevelDepositBlocks(@Nullable BlockPos closest, Set<BlockPos> blocks) {
-        public static final CrossSublevelDepositBlocks EMPTY =
-                new CrossSublevelDepositBlocks(null, Set.of());
+    record CrossSublevelBlocks(@Nullable BlockPos closest, Set<BlockPos> blocks) {
+        public static final CrossSublevelBlocks EMPTY =
+                new CrossSublevelBlocks(null, Set.of());
 
         public boolean isEmpty() {
             return blocks.isEmpty();

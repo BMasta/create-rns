@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Predicate;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -37,11 +38,11 @@ public class VanillaOperatingSublevelAdapter implements OperatingSublevelAdapter
     }
 
     @Override
-    public CrossSublevelDepositBlocks getCrossSublevelDepositBlocks(
+    public CrossSublevelBlocks getCrossSublevelBlocks(
             Level level, OperatingSublevel operatorSublevel, BlockPos contact,
-            Direction operatingDirection, IDepositBlockOperator.DetectionDimensions operatingDimensions
+            Direction operatingDirection, IDepositBlockOperator.DetectionDimensions operatingDimensions, Predicate<BlockPos> eligible
     ) {
         // No sublevels in vanilla
-        return CrossSublevelDepositBlocks.EMPTY;
+        return CrossSublevelBlocks.EMPTY;
     }
 }

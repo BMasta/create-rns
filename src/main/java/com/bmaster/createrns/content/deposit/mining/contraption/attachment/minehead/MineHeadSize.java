@@ -10,6 +10,7 @@ import net.minecraft.util.StringRepresentable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
+import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 
 @MethodsReturnNonnullByDefault
@@ -17,6 +18,7 @@ import java.util.function.IntSupplier;
 public enum MineHeadSize implements StringRepresentable {
     SMALL(
             ServerConfig.SMALL_MINING_RADIUS::get,
+            ServerConfig.SMALL_BREAKING_RADIUS::get,
             0,
             1,
             0,
@@ -29,6 +31,7 @@ public enum MineHeadSize implements StringRepresentable {
             0.35f),
     LARGE(
             ServerConfig.LARGE_MINING_RADIUS::get,
+            ServerConfig.LARGE_BREAKING_RADIUS::get,
             3 * 3,
             3,
             1,
@@ -41,6 +44,7 @@ public enum MineHeadSize implements StringRepresentable {
             0.2f),
     HUGE(
             ServerConfig.HUGE_MINING_RADIUS::get,
+            ServerConfig.HUGE_BREAKING_RADIUS::get,
             (5 * 5 - 4) * 2 + 5,
             5,
             3,
@@ -66,13 +70,15 @@ public enum MineHeadSize implements StringRepresentable {
     public final float crossSublevelDetectionOffset;
 
     private final IntSupplier miningRadius;
+    private final DoubleSupplier breakingRadius;
 
     MineHeadSize(
-            IntSupplier miningRadius, int materialCount, int particleCount, int tipOffset,
+            IntSupplier miningRadius, DoubleSupplier breakingRadius, int materialCount, int particleCount, int tipOffset,
             String modelPath, String texturePath, float modelScale, float modelOffset,
             float crossSublevelDetectionRadius, float crossSublevelDetectionLength, float crossSublevelDetectionOffset
     ) {
         this.miningRadius = miningRadius;
+        this.breakingRadius = breakingRadius;
         this.materialCount = materialCount;
         this.particleCount = particleCount;
         this.tipOffset = tipOffset;
@@ -87,6 +93,26 @@ public enum MineHeadSize implements StringRepresentable {
 
     public int getMiningRadius() {
         return miningRadius.getAsInt();
+    }
+
+    /// Block cubes intersecting a circular disk centered on start, perpendicular to direction in the same block grid.
+    public Set<BlockPos> getMinedLayer(BlockPos start, Direction direction) {
+        var positions = new LinkedHashSet<BlockPos>();
+        var u = getUDirection(direction);
+        var v = getVDirection(direction);
+        double radius = breakingRadius.getAsDouble();
+        int extent = (int) Math.floor(radius + 0.5);
+        double radiusSquared = radius * radius;
+        for (int du = -extent; du <= extent; du++) {
+            for (int dv = -extent; dv <= extent; dv++) {
+                // Test the closest point of the block's square to the disk center, including touching edges.
+                double distanceU = Math.max(0, Math.abs(du) - 0.5);
+                double distanceV = Math.max(0, Math.abs(dv) - 0.5);
+                if (distanceU * distanceU + distanceV * distanceV > radiusSquared) continue;
+                positions.add(offsetInPlane(start, u, du, v, dv));
+            }
+        }
+        return positions;
     }
 
     public BlockPos getControllerPos(BlockPos tipPos, Direction facing) {

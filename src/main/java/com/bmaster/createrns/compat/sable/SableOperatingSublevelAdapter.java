@@ -1,8 +1,6 @@
 package com.bmaster.createrns.compat.sable;
 
-import com.bmaster.createrns.RNSTags;
 import com.bmaster.createrns.content.deposit.claiming.ISublevelAwareDepositClaimer;
-import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator;
 import com.bmaster.createrns.content.deposit.operating.IDepositBlockOperator.DetectionDimensions;
 import com.bmaster.createrns.content.deposit.operating.sublevel.OperatingSublevelAdapter;
 import dev.ryanhcode.sable.companion.SableCompanion;
@@ -120,9 +118,9 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
     }
 
     @Override
-    public CrossSublevelDepositBlocks getCrossSublevelDepositBlocks(
+    public CrossSublevelBlocks getCrossSublevelBlocks(
             Level level, OperatingSublevel operatorSublevel, BlockPos contact,
-            Direction operatingDirection, DetectionDimensions operatingDimensions
+            Direction operatingDirection, DetectionDimensions operatingDimensions, Predicate<BlockPos> eligible
     ) {
         var blocks = new ObjectOpenHashSet<BlockPos>();
         @Nullable BlockPos closest = null;
@@ -139,9 +137,9 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
         if (operatorPose != null) operatingBounds.transform(operatorPose);
 
         if (!operatorSublevel.identity().equals(OperatingSublevel.MAIN_ID)) {
-            var detectedBlocks = findDepositBlocks(
+            var detectedBlocks = findBlocks(
                     level, null, new BoundingBox3i(operatingBounds), logicalContact,
-                    position -> intersectsDetectionArea(detectionArea, position, operatorPose, null));
+                    position -> intersectsDetectionArea(detectionArea, position, operatorPose, null), eligible);
             blocks.addAll(detectedBlocks.blocks());
             closest = detectedBlocks.closest();
             if (closest != null) {
@@ -156,9 +154,9 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
             var targetPose = targetSableSublevel.logicalPose();
             var targetBounds = new BoundingBox3d(operatingBounds).transformInverse(targetPose);
             var targetContact = targetPose.transformPositionInverse(logicalContact);
-            var detectedBlocks = findDepositBlocks(
+            var detectedBlocks = findBlocks(
                     level, targetSableSublevel, new BoundingBox3i(targetBounds), targetContact,
-                    position -> intersectsDetectionArea(detectionArea, position, operatorPose, targetPose));
+                    position -> intersectsDetectionArea(detectionArea, position, operatorPose, targetPose), eligible);
             blocks.addAll(detectedBlocks.blocks());
 
             var candidate = detectedBlocks.closest();
@@ -171,7 +169,7 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
             closestDistance = candidateDistance;
         }
 
-        return new CrossSublevelDepositBlocks(closest, blocks);
+        return new CrossSublevelBlocks(closest, blocks);
     }
 
     static boolean intersectsDetectionArea(
@@ -241,13 +239,13 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
         return Math.abs(axis.dot(centerOffset)) > detectionRadius + blockRadius + tolerance;
     }
 
-    private static CrossSublevelDepositBlocks findDepositBlocks(
+    private static CrossSublevelBlocks findBlocks(
             Level level, @Nullable SubLevelAccess sublevel, BoundingBox3i bounds, Vec3 contact,
-            Predicate<BlockPos> detectionAreaFilter
+            Predicate<BlockPos> detectionAreaFilter, Predicate<BlockPos> eligible
     ) {
         int minY = Math.max(bounds.minY(), level.getMinBuildHeight());
         int maxY = Math.min(bounds.maxY(), level.getMaxBuildHeight() - 1);
-        if (minY > maxY) return CrossSublevelDepositBlocks.EMPTY;
+        if (minY > maxY) return CrossSublevelBlocks.EMPTY;
 
         var positions = new ObjectOpenHashSet<BlockPos>();
         @Nullable BlockPos closest = null;
@@ -268,7 +266,7 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
 
                 for (int y = minY; y <= maxY; y++) {
                     mutablePos.set(x, y, z);
-                    if (!level.getBlockState(mutablePos).is(RNSTags.RNSBlockTags.DEPOSIT_BLOCKS)) continue;
+                    if (!eligible.test(mutablePos)) continue;
 
                     var position = mutablePos.immutable();
                     if (!detectionAreaFilter.test(position)) continue;
@@ -287,7 +285,7 @@ public final class SableOperatingSublevelAdapter implements OperatingSublevelAda
             }
         }
 
-        return new CrossSublevelDepositBlocks(closest, positions);
+        return new CrossSublevelBlocks(closest, positions);
     }
 
 }
